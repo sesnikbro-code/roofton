@@ -1,0 +1,73 @@
+// דף הבקשה כ־PDF: מצויר על קנבס (כך העברית תמיד נכונה) ונארז לקובץ PDF בדפדפן
+{
+const $ = i => document.getElementById(i), W = 1240, H = 1754, M = 90, INK = '#2f373b', SOFT = '#69716f', ACT = '#616d2d';
+let file = null, run = 0;
+const img = u => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = u; });
+const hex = h => /^#[0-9a-f]{6}$/i.test(h) ? h : '#d3cabb';
+const color = c => { if (!c) return null; if (Array.isArray(c)) return { n: String(c[0]).slice(0, 60), h: hex(c[1]) }; const r = RAL.find(x => x[0] === String(c)); return r ? { n: `RAL ${r[0]} ${r[1]}`, h: r[3] } : { n: 'RAL ' + String(c).slice(0, 8), h: '#d3cabb' }; };
+const unpack = t => { const s = atob(t.slice(0, -1).replace(/-/g, '+').replace(/_/g, '/')); return JSON.parse(new TextDecoder().decode(Uint8Array.from(s, c => c.charCodeAt(0)))); };
+// גוזר מתמונת הסדרה רק את הגודל שנבחר, לפי עמודות הכפתורים שמתחתיה
+async function photo(k, col) {
+  const b = document.querySelector(`.c button[data-k="${k}"]`), g = b?.closest('.g'), sh = g?.querySelector('.shot'); if (!sh) return null;
+  const im = await img(sh.getAttribute('src')); if (!im) return null;
+  const all = [...b.parentNode.children], fr = (b.parentNode.getAttribute('style').match(/[\d.]+fr/g) || []).map(parseFloat), f = fr.length === all.length ? fr : all.map(() => 1), sum = f.reduce((a, x) => a + x, 0), i = all.indexOf(b), before = f.slice(0, i).reduce((a, x) => a + x, 0) / sum, w = f[i] / sum;
+  return { im, x: (1 - before - w) * im.width, w: w * im.width, bg: sh.dataset.g ? col?.h || RF.DEF[sh.dataset.g] : null };
+}
+async function pages(o) {
+  await Promise.all(['400 30px Heebo', '500 30px Heebo'].map(f => document.fonts.load(f, 'אב12'))).catch(() => {});
+  const logo = await img('img/logo.webp'), items = o.i.filter(x => RF.I[x[0]]).slice(0, 80), out = [], total = items.reduce((a, x) => a + (+x[1] || 0), 0);
+  let c, g, y;
+  const text = (t, x, yy, size, col = INK, weight = 400, max) => { g.font = `${weight} ${size}px Heebo,Arial,sans-serif`; g.fillStyle = col; let s = String(t); if (max && g.measureText(s).width > max) { while (s && g.measureText(s + '…').width > max) s = s.slice(0, -1); s += '…'; } g.fillText(s, x, yy); return g.measureText(s).width; };
+  const rule = (yy, col = '#dcdfd9') => { g.fillStyle = col; g.fillRect(M, yy, W - 2 * M, 2); };
+  const page = () => {
+    c = document.createElement('canvas'); c.width = W; c.height = H; g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.direction = 'rtl'; g.textAlign = 'right'; g.textBaseline = 'alphabetic'; out.push(c);
+    if (out.length > 1) { text('בקשה להצעת מחיר, המשך', W - M, 110, 30, SOFT); rule(140); y = 142; return; }
+    if (logo) { const h = 210, w = h * logo.width / logo.height; g.drawImage(logo, M, 60, w, h); }
+    text('בקשה להצעת מחיר', W - M, 150, 60, INK, 500); text('תאריך: ' + String(o.d || '').slice(0, 10), W - M, 205, 30, SOFT);
+    y = 300; for (const [t, v] of [['שם', o.n], ['מיקום', o.p]]) if (v) { text(`${t}: ${v}`, W - M, y + 34, 34, INK, 400, W - 2 * M); y += 50; }
+    y += 24; rule(y, ACT); y += 2;
+  };
+  page();
+  for (const [k, q, cc, f, d] of items) {
+    const col = color(cc), t = RF.I[k].t, p = t.split(', '), name = p.filter(x => !/\d/.test(x)).join(', '), size = p.filter(x => /\d/.test(x)).join(', ') + ' ס״מ', rows = [];
+    if (f === 0 || f === 1) rows.push('רגליות: ' + (f ? '4 ס״מ' : 'בלי')); if (typeof d === 'string') rows.push('ניקוז: ' + RF.where(k, /^S?[RL]$/.test(d) ? d : ''));
+    const h = 218; if (y + h > H - 190) page();
+    const ph = await photo(k, col), bw = 250, bh = 170, bx = W - M - bw, by = y + 24;
+    if (ph) { const s = Math.min(bw / ph.w, bh / ph.im.height), w = ph.w * s, hh = ph.im.height * s, dx = bx + (bw - w) / 2, dy = by + (bh - hh) / 2; if (ph.bg) { g.fillStyle = ph.bg; g.fillRect(dx + 1, dy + 1, w - 2, hh - 2); } g.drawImage(ph.im, ph.x, 0, ph.w, ph.im.height, dx, dy, w, hh); }
+    const x = bx - 34, mw = x - M - 170; text(name, x, y + 58, 34, INK, 500, mw); text(size, x, y + 100, 30, INK, 400, mw);
+    if (col) { g.beginPath(); g.arc(x - 15, y + 132, 15, 0, 7); g.fillStyle = col.h; g.fill(); g.strokeStyle = '#2f373b55'; g.lineWidth = 1.5; g.stroke(); text(col.n, x - 42, y + 142, 28, INK, 400, mw - 42); } else text('צבע: עוד לא נבחר', x, y + 142, 28, SOFT);
+    if (rows.length) text(rows.join('   |   '), x, y + 184, 28, INK, 400, x - M);
+    g.textAlign = 'center'; text(q, M + 70, y + 88, 52, ACT, 500); text('יחידות', M + 70, y + 124, 24, SOFT); g.textAlign = 'right';
+    y += h; rule(y); y += 2;
+  }
+  text(`סה״כ יחידות: ${total}`, W - M, y + 66, 38, INK, 500);
+  out.forEach((cv, i) => { g = cv.getContext('2d'); rule(H - 120); text('רופטון אדניות בע״מ', W - M, H - 72, 26, SOFT); g.textAlign = 'left'; g.direction = 'ltr'; text('052-6440846', M, H - 72, 26, SOFT); g.textAlign = 'center'; if (out.length > 1) text(`${i + 1} / ${out.length}`, W / 2, H - 72, 26, SOFT); });
+  return out;
+}
+async function toPdf(cs) {
+  const enc = new TextEncoder(), parts = [], off = []; let len = 0;
+  const put = d => { const b = typeof d === 'string' ? enc.encode(d) : d; parts.push(b); len += b.length; }, obj = (n, s) => { off[n] = len; put(`${n} 0 obj\n${s}\nendobj\n`); };
+  put('%PDF-1.4\n'); obj(1, '<</Type/Catalog/Pages 2 0 R>>'); obj(2, `<</Type/Pages/Count ${cs.length}/Kids[${cs.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}]>>`);
+  for (let i = 0; i < cs.length; i++) {
+    const n = 3 + i * 3, j = new Uint8Array(await (await new Promise(ok => cs[i].toBlob(ok, 'image/jpeg', .9))).arrayBuffer()), s = 'q 595 0 0 842 0 0 cm /I Do Q';
+    obj(n, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I ${n + 2} 0 R>>>>/Contents ${n + 1} 0 R>>`); obj(n + 1, `<</Length ${s.length}>>\nstream\n${s}\nendstream`);
+    off[n + 2] = len; put(`${n + 2} 0 obj\n<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>\nstream\n`); put(j); put('\nendstream\nendobj\n');
+  }
+  const x = len, c = off.length; put(`xref\n0 ${c}\n0000000000 65535 f \n` + off.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<</Size ${c}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+async function show(o) {
+  const me = ++run; file = null; $('ps').disabled = true; $('pg').innerHTML = '<p>מכין את הדף</p>'; if (!$('pd').open) $('pd').showModal(); document.body.style.overflow = 'hidden';
+  try {
+    const cs = await pages(o), b = await toPdf(cs); if (me !== run) return;
+    file = new File([b], `בקשה ${[o.n, o.d].filter(Boolean).join(' ').replace(/[\\/:*?"<>|]/g, ' ').slice(0, 60)}.pdf`, { type: 'application/pdf' });
+    $('pg').replaceChildren(...cs.map((c, i) => { const m = new Image(); m.src = c.toDataURL('image/jpeg', .85); m.width = W; m.height = H; m.alt = `עמוד ${i + 1} של הבקשה`; return m; })); $('ps').disabled = false;
+  } catch (e) { console.error(e); if (me === run) $('pg').innerHTML = '<p>הדף לא נטען. רעננו ונסו שוב.</p>'; }
+}
+$('ps').onclick = () => { if (!file) return; const a = document.createElement('a'), u = URL.createObjectURL(file); a.href = u; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
+$('px').onclick = () => $('pd').close();
+$('pd').addEventListener('close', () => { run++; document.body.style.overflow = ''; if (location.hash.startsWith('#b=')) history.replaceState(null, '', location.pathname); });
+RF.pdf = show; RF.relink();
+const fromLink = () => { const m = /^#b=([\w-]+)$/.exec(location.hash); if (!m) return; try { const o = unpack(m[1]); if (!Array.isArray(o.i)) throw 0; show(o); } catch { $('pg').innerHTML = '<p>הקישור לא שלם. בקשו שישלחו אותו שוב.</p>'; $('ps').disabled = true; $('pd').showModal(); } };
+addEventListener('hashchange', fromLink); fromLink();
+}
