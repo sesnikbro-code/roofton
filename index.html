@@ -13,12 +13,12 @@ h1,h2,h3{margin:0;font-weight:500;line-height:1.2}p{margin:0}img{display:block;w
 @media (prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}</style></head><body>
 <style>
 .top{display:block;width:100%;height:auto;max-width:1400px;margin:auto;background:#d9d6cf}
-header{text-align:center;padding:12px 0 14px}header img{width:132px;margin:auto}
+header{text-align:center;padding:12px 0 14px}header img{width:132px;margin:auto}#cs{margin-top:12px}
 .hero{text-align:center;padding:26px 0 34px}.hero h1{font-size:clamp(28px,6vw,42px)}.hero p{color:var(--soft);margin:8px auto 18px;max-width:34em;padding-inline:20px}
 nav{position:sticky;top:0;z-index:2;background:#fff;border-block:1px solid var(--line)}nav div{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none;font-size:15px}nav a{flex:none;padding:14px 0;text-decoration:none}
 </style>
-<span id="ver" style="position:absolute;top:6px;left:14px;font-size:13px;color:var(--soft)">1.7</span>
-<header><img src="img/logo.webp" width="610" height="550" alt="רופטון אדניות בע״מ"></header>
+<span id="ver" style="position:absolute;top:6px;left:14px;font-size:13px;color:var(--soft)">1.8</span>
+<header><img src="img/logo.webp" width="610" height="550" alt="רופטון אדניות בע״מ"><button class="btn" id="cs">שליחת הקטלוג ב־PDF</button></header>
 <video class="top" id="hv" src="hero.mp4?v=2" poster="img/hero.jpg" width="1376" height="768" autoplay muted loop playsinline aria-label="מרפסת עם כדים ואדניות קומפוזיטיים בכמה צבעים"></video>
 <div class="hero"><h1>אדניות וכדים בעבודת יד</h1><p>חומר קומפוזיטי בקווים נקיים. לחצו על גודל כדי לבחור כמות, על צבע כדי להחליף גוון, או על תלת מימד כדי לסובב.</p></div>
 <nav aria-label="דגמים"><div class="w"><a href="#long">אדניות מלבניות</a><a href="#square">מיכלי שתילה מרובעים</a><a href="#round">כדים עגולים</a><a href="#trap">כדי טרפז</a></div></nav>
@@ -205,6 +205,12 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches){$('hv').removeAttribut
 // חיסכון בסוללה יכול לחסום ניגון אוטומטי. אז מפעילים בנגיעה הראשונה במסך
 else{const go=()=>{const v=$('hv');v.muted=true;if(v.paused)v.play().then(off,()=>{});else off()},off=()=>['touchend','click','keydown'].forEach(e=>removeEventListener(e,go));['touchend','click','keydown'].forEach(e=>addEventListener(e,go,{passive:true}));$('hv').play().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)$('hv').play().catch(()=>{})})}
 draw();
+// שליחת קטלוג ה־PDF: תפריט השיתוף של הטלפון, ואם אין כזה הורדה
+let cat;$('cs').onclick=async()=>{const b=$('cs'),t='שליחת הקטלוג ב־PDF';if(b.disabled)return;
+try{if(!cat){b.disabled=true;b.textContent='מכין את הקובץ';const r=await fetch('catalog.pdf?v=1');if(!r.ok)throw 0;cat=new File([await r.blob()],'קטלוג רופטון אדניות.pdf',{type:'application/pdf'})}b.disabled=false;b.textContent=t}
+catch{b.disabled=false;b.textContent='הקובץ לא נטען. לחצו שוב';return}
+if(navigator.canShare?.({files:[cat]})){try{await navigator.share({files:[cat]})}catch(e){if(e.name==='NotAllowedError')b.textContent='הקובץ מוכן. לחצו לשליחה';else if(e.name!=='AbortError')save()}}else save();
+function save(){const a=document.createElement('a'),u=URL.createObjectURL(cat);a.href=u;a.download=cat.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4)}};
 // חלון כמות: נפתח בלחיצה על גודל, בקטלוג ובתלת מימד
 let qk,qc;const qv=()=>Math.max(1,Math.min(9999,Math.round(+$('qn').value)||1));
 const qs=()=>{$('qe').innerHTML=ext(qk).join('<br>');$('qe').hidden=!ext(qk).length;$('qw').href=wa(note([[qk,qv(),qc]]));$('qc').innerHTML=qc?.n?`<i style="background:${esc(qc.h)}"></i>${esc(qc.n)}`:'בחירת צבע'};
