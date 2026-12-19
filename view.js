@@ -82,7 +82,7 @@ function feet(s, bl, bw) {
 }
 // מחבר ניקוז בתחתית הדופן. ימין ושמאל לפי מי שעומד מול הפאה
 function drain(s, bl, bw, d, black) {
-  const y = .048, q = y / s.h, small = d[0] === 'S', L = bl + (s.l - bl) * q, W = bw + (s.w - bw) * q, span = small ? W : L, out = (small ? L : W) / 2, x = s.kind === 'cyl' ? 0 : (d.endsWith('R') ? 1 : -1) * (span / 2 - Math.min(.1, span * .28)), G = new T.Group(), I = new T.Group();
+  const y = .048, q = y / s.h, small = d[0] === 'S', L = bl + (s.l - bl) * q, W = bw + (s.w - bw) * q, span = small ? W : L, out = (small ? L : W) / 2, x = s.kind === 'cyl' || d.endsWith('M') ? 0 : (d.endsWith('R') ? 1 : -1) * (span / 2 - Math.min(.1, span * .28)), G = new T.Group(), I = new T.Group();
   partM.color.copy(lin(black ? '#1d1e20' : '#f3f3f1')); holeM.color.copy(lin(black ? '#050506' : '#8d8e91'));
   const add = (g, z, m = partM) => { const o = new T.Mesh(g, m); o.position.z = z; o.castShadow = m === partM; o.receiveShadow = true; I.add(o); };
   const disc = (r1, r2, h) => new T.CylinderGeometry(r1, r2, h, 48).rotateX(Math.PI / 2);
@@ -138,7 +138,7 @@ $('v-x').onclick = () => d3.close();
 $('v-s').onclick = e => { const b = e.target.closest('button'); if (b && T) { const x = RF.ext(key); key = b.dataset.v; if (!Object.keys(RF.ext(key)).length && Object.keys(x).length) RF.setExt(key, x); build(); } };
 $('v-f').onclick = () => { if (T) { RF.setExt(key, { f: RF.ext(key).f ? 0 : 1 }); build(); } };
 // מסובב את המצלמה כך שהניקוז ייראה
-const put = d => { RF.setExt(key, { d }); if (d) { spin = false; const f = RF.fix(key, d), small = f[0] === 'S', r = Math.hypot(cam.position.x, cam.position.z), a = (small ? Math.PI / 2 : 0) + (RF.shape(key) === 'cyl' ? 0 : f.endsWith('R') ? .42 : -.42); cam.position.x = r * Math.sin(a); cam.position.z = r * Math.cos(a); } build(); };
+const put = d => { RF.setExt(key, { d }); if (d) { spin = false; const f = RF.fix(key, d), small = f[0] === 'S', r = Math.hypot(cam.position.x, cam.position.z), a = (small ? Math.PI / 2 : 0) + (RF.shape(key) === 'cyl' ? 0 : f.endsWith('M') ? .3 : f.endsWith('R') ? .42 : -.42); cam.position.x = r * Math.sin(a); cam.position.z = r * Math.cos(a); } build(); };
 $('v-d').onclick = () => { if (T) put(RF.ext(key).d ? '' : 'R'); };
 $('v-b').onclick = e => { const b = e.target.closest('button'); if (b && T) put(b.dataset.b + RF.ext(key).d.slice(-1)); };
 $('v-k').onclick = e => { const b = e.target.closest('button'); if (b && T) { RF.setExt(key, { n: b.dataset.n }); build(); } };

@@ -30,7 +30,7 @@ async function pages(o) {
   page();
   for (const [k, q, cc, f, d, nc] of items) {
     const col = color(cc), t = RF.I[k].t, p = t.split(', '), name = p.filter(x => !/\d/.test(x)).join(', '), size = p.filter(x => /\d/.test(x)).join(', ') + ' ס״מ', rows = [];
-    if (f === 0 || f === 1) rows.push('רגליות: ' + (f ? '4 ס״מ' : 'בלי')); if (typeof d === 'string') rows.push('ניקוז: ' + RF.where(k, /^S?[RL]$/.test(d) ? d : '', nc));
+    if (f === 0 || f === 1) rows.push('רגליות: ' + (f ? '4 ס״מ' : 'בלי')); if (typeof d === 'string') rows.push('ניקוז: ' + RF.where(k, /^S?[RLM]$/.test(d) ? d : '', nc));
     const h = 218; if (y + h > H - 190) page();
     const ph = await photo(k, col), bw = 250, bh = 170, bx = W - M - bw, by = y + 24;
     if (ph) { const s = Math.min(bw / ph.w, bh / ph.im.height), w = ph.w * s, hh = ph.im.height * s, dx = bx + (bw - w) / 2, dy = by + (bh - hh) / 2; if (ph.bg) { g.fillStyle = ph.bg; g.fillRect(dx + 1, dy + 1, w - 2, hh - 2); } g.drawImage(ph.im, ph.x, 0, ph.w, ph.im.height, dx, dy, w, hh); }
@@ -50,7 +50,7 @@ async function pages(o) {
   plain(); text(['רשימת פריטים', o.n, o.p, String(o.d || '').slice(0, 10)].filter(Boolean).join(', '), W - M, y, 32, INK, 500, W - 2 * M); y += 70;
   items.forEach(([k, q, cc, f, d, nc], n) => {
     const col = color(cc), parts = [RF.I[k].t + ' ס״מ', col ? 'צבע ' + col.n : 'צבע עוד לא נבחר'];
-    if (f === 0 || f === 1) parts.push(f ? 'רגליות 4 ס״מ' : 'בלי רגליות'); if (typeof d === 'string') parts.push(/^S?[RL]$/.test(d) ? 'ניקוז ' + RF.where(k, d, nc) : 'בלי ניקוז'); parts.push('כמות: ' + q);
+    if (f === 0 || f === 1) parts.push(f ? 'רגליות 4 ס״מ' : 'בלי רגליות'); if (typeof d === 'string') parts.push(/^S?[RLM]$/.test(d) ? 'ניקוז ' + RF.where(k, d, nc) : 'בלי ניקוז'); parts.push('כמות: ' + q);
     g.font = '400 29px Heebo,Arial,sans-serif'; const lines = ['']; for (const w of parts.join(', ').split(' ')) { const t = (lines[lines.length - 1] + ' ' + w).trim(); if (g.measureText(t).width > W - 2 * M - 60) lines.push(w); else lines[lines.length - 1] = t; }
     if (y + lines.length * 42 > H - 190) plain();
     text(n + 1 + '.', W - M, y, 29); for (const l of lines) { text(l, W - M - 60, y, 29); y += 42; } y += 20;
