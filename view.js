@@ -2,18 +2,20 @@
 {
 const $ = i => document.getElementById(i), d3 = $('d3');
 const COL = [['אוף־וייט', '#d3cabb'], ['גרפיט', '#44484d'], ['טורקיז', '#4f8797'], ['כתום', '#c4601c'], ['טרקוטה', '#b8694a'], ['סגול אפור', '#857a80']];
-let partM, holeM, T, D, scene, cam, ren, ctl, body, mat, soilM, green, stoneTex, loadP, key, group = [], cur = null, sheet = false, plants = true, open = false, spin = true;
+let rim, partM, holeM, T, D, scene, cam, ren, ctl, body, mat, soilM, green, stoneTex, loadP, key, group = [], cur = null, sheet = false, plants = true, open = false, spin = true;
 const script = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.append(s); });
 const load = () => loadP ||= (async () => {
   await script('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
   await script('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
   T = THREE; D = new T.Vector3(); setup();
 })();
+// מגרעת בתחתית קיימת רק ב־50×50×50 וב־70×70×60
+const STEP = ['sq3-0', 'sq4-0'];
 const spec = k => {
   const t = RF.I[k].t, n = w => +(t.match(new RegExp(w + ' (\\d+)')) || [])[1] / 100;
   if (t.includes('קוטר')) return { kind: 'cyl', l: n('קוטר'), w: n('קוטר'), h: n('גובה'), b: 1 };
   if (t.includes('פתח')) return { kind: 'trap', l: n('עליון'), w: n('עליון'), h: n('גובה'), b: n('תחתון') / n('עליון') };
-  return { kind: t.includes('סדרה טרפזית') ? 'trough' : 'box', l: n('אורך'), w: n('רוחב'), h: n('גובה'), b: 1, stone: t.includes('גימור אבן') };
+  return { kind: t.includes('סדרה טרפזית') ? 'trough' : 'box', l: n('אורך'), w: n('רוחב'), h: n('גובה'), b: 1, stone: t.includes('גימור אבן'), step: STEP.includes(k) };
 };
 function speckle() {
   const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#f1f1f1'; g.fillRect(0, 0, 512, 512);
@@ -23,21 +25,21 @@ function speckle() {
 }
 const lin = c => new T.Color(c).convertSRGBToLinear();
 function setup() {
-  ren = new T.WebGLRenderer({ canvas: $('cv'), antialias: true }); ren.setPixelRatio(Math.min(devicePixelRatio, 2)); ren.outputEncoding = T.sRGBEncoding; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; ren.shadowMap.autoUpdate = false;
+  ren = new T.WebGLRenderer({ canvas: $('cv'), antialias: true }); ren.setPixelRatio(Math.min(devicePixelRatio, 2)); ren.outputEncoding = T.sRGBEncoding; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; ren.shadowMap.autoUpdate = false; ren.localClippingEnabled = true; rim = new T.Plane(new T.Vector3(0, 1, 0), 0);
   scene = new T.Scene(); scene.background = new T.Color('#e4e3e0'); cam = new T.PerspectiveCamera(32, 1, .05, 30);
   scene.add(new T.HemisphereLight('#ffffff', '#c9c4ba', .92));
   const s = new T.DirectionalLight('#fff3e2', 1.05); s.position.set(-1.1, 3.4, 1.9); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.radius = 5; s.shadow.bias = -.0006; s.shadow.normalBias = .01; Object.assign(s.shadow.camera, { left: -1.6, right: 1.6, top: 1.6, bottom: -1.6, near: .5, far: 8 }); scene.add(s);
   const f = new T.Mesh(new T.PlaneGeometry(20, 20), new T.ShadowMaterial({ opacity: .2 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; scene.add(f);
   partM = new T.MeshStandardMaterial({ color: lin('#2b2d2f'), roughness: .55 }); holeM = new T.MeshBasicMaterial({ color: '#050505' }); mat = new T.MeshStandardMaterial({ map: speckle(), roughness: .72 }); soilM = new T.MeshStandardMaterial({ color: lin('#4a372a'), roughness: 1 });
-  for (const n in PLANTS) new T.TextureLoader().load(PLANTS[n].s, t => { t.encoding = T.sRGBEncoding; t.anisotropy = 4; leafM[n] = { mat: new T.MeshStandardMaterial({ map: t, alphaTest: .42, side: T.DoubleSide, roughness: .9 }), depth: new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: t, alphaTest: .42 }) }; if (open) build(); });
+  for (const n in PLANTS) new T.TextureLoader().load(PLANTS[n].s, t => { t.encoding = T.sRGBEncoding; t.anisotropy = 4; leafM[n] = { mat: new T.MeshStandardMaterial({ map: t, alphaTest: .42, side: T.DoubleSide, roughness: .9, clippingPlanes: [rim], clipShadows: true }), depth: new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: t, alphaTest: .42, clippingPlanes: [rim] }) }; if (open) build(); });
   ctl = new T.OrbitControls(cam, ren.domElement); ctl.enableDamping = true; ctl.enablePan = false; ctl.maxPolarAngle = 1.53; ctl.minPolarAngle = .55; ctl.addEventListener('start', () => spin = false);
   new T.TextureLoader().load('img/stone.jpg', t => { t.wrapS = t.wrapT = T.MirroredRepeatWrapping; t.repeat.set(1.3, 2.2); t.encoding = T.sRGBEncoding; stoneTex = t; if (open) build(); }, undefined, () => {});
 }
 // רשת משולשים: טבעות חתך מלמטה למעלה ואז פנימה
 function shell(s) {
-  const cyl = s.kind === 'cyl', N = cyl ? 72 : 4, t = s.l < .45 ? .02 : .025, bl = s.kind === 'trough' ? s.l - .04 : s.l * s.b, bw = s.kind === 'trough' ? s.w - .05 : s.w * s.b, foot = s.kind === 'box' || cyl;
+  const cyl = s.kind === 'cyl', N = cyl ? 72 : 4, t = s.l < .45 ? .02 : .025, bl = s.kind === 'trough' ? s.l - .04 : s.l * s.b, bw = s.kind === 'trough' ? s.w - .05 : s.w * s.b;
   const ring = (l, w, y) => Array.from({ length: N }, (_, i) => cyl ? [l / 2 * Math.cos(i / N * 6.28319), y, -l / 2 * Math.sin(i / N * 6.28319)] : [[-l / 2, y, w / 2], [l / 2, y, w / 2], [l / 2, y, -w / 2], [-l / 2, y, -w / 2]][i]);
-  const in1 = .04, R = [...(foot ? [ring(bl - .03, bw - .03, 0), ring(bl - .03, bw - .03, .018), ring(bl, bw, .018)] : [ring(bl, bw, 0)]), ring(s.l, s.w, s.h), ring(s.l - 2 * t, s.w - 2 * t, s.h), ring(bl - 2 * t, bw - 2 * t, in1)];
+  const in1 = .04, R = [...(s.step ? [ring(bl - .03, bw - .03, 0), ring(bl - .03, bw - .03, .018), ring(bl, bw, .018)] : [ring(bl, bw, 0)]), ring(s.l, s.w, s.h), ring(s.l - 2 * t, s.w - 2 * t, s.h), ring(bl - 2 * t, bw - 2 * t, in1)];
   const P = [], U = [], Q = [], inner = R.length - 2, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   let v = 0;
   for (let r = 0; r < R.length - 1; r++) {
@@ -89,9 +91,11 @@ function build() {
   if (body) { scene.remove(body); drop(body); } body = new T.Group(); 
   const s = spec(key), { g, t, bl, bw } = shell(s); mat.map = s.stone && stoneTex ? stoneTex : (mat.user ||= mat.map); mat.color.set(cur.h); mat.color.convertSRGBToLinear(); mat.needsUpdate = true;
   const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = true; body.add(m);
-  const x = RF.ext(key), dr = RF.fix(key, x.d); if (x.f) { body.add(feet(s, bl, bw)); body.position.y = FOOT; } if (dr) body.add(drain(s, bl, bw, dr));
+  const x = RF.ext(key), dr = RF.fix(key, x.d); if (x.f) { body.add(feet(s, bl, bw)); body.position.y = FOOT; }
+  rim.constant = -(s.h + (x.f ? FOOT : 0) - .001); // עלים לא יורדים מתחת לשפה, אחרת הם חוצים את הדופן
+  if (dr) body.add(drain(s, bl, bw, dr));
   if (plants) {
-    const y = s.h - .035, q = y / s.h, sl = bl + (s.l - bl) * q - 2 * t + .004, sw = bw + (s.w - bw) * q - 2 * t + .004, so = new T.Mesh(s.kind === 'cyl' ? new T.CircleGeometry(sl / 2, 60) : new T.PlaneGeometry(sl, sw), soilM); so.rotation.x = -Math.PI / 2; so.position.y = y; so.receiveShadow = true; body.add(so);
+    const y = s.h - .016, q = y / s.h, sl = bl + (s.l - bl) * q - 2 * t + .004, sw = bw + (s.w - bw) * q - 2 * t + .004, so = new T.Mesh(s.kind === 'cyl' ? new T.CircleGeometry(sl / 2, 60) : new T.PlaneGeometry(sl, sw), soilM); so.rotation.x = -Math.PI / 2; so.position.y = y; so.receiveShadow = true; body.add(so);
     const pl = PLAN3[key.split('-')[0]]?.[group.indexOf(key)] || ['bushA'], wide = s.l > s.w * 1.35, z = wide ? Math.min(s.w * 1.45, .52) : sl * .97, c = wide ? Math.max(2, Math.round(s.l / (z * .78))) : 1;
     for (let i = 0; i < c; i++) body.add(clump(pl[i % pl.length], wide ? (i - (c - 1) / 2) * (sl - z * .8) / (c - 1) : 0, y, z * (wide && pl[i % pl.length] === 'olive' ? 1.15 : 1), i * .7 + .2));
   }
