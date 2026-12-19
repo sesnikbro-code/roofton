@@ -41,6 +41,17 @@ async function pages(o) {
     y += h; rule(y); y += 2;
   }
   text(`סה״כ יחידות: ${total}`, W - M, y + 66, 38, INK, 500);
+  // דף רשימה: שורות טקסט בלבד, בלי תמונות
+  const plain = () => { c = document.createElement('canvas'); c.width = W; c.height = H; g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.direction = 'rtl'; g.textAlign = 'right'; out.push(c); y = 120; };
+  plain(); text(['רשימת פריטים', o.n, o.p, String(o.d || '').slice(0, 10)].filter(Boolean).join(', '), W - M, y, 32, INK, 500, W - 2 * M); y += 70;
+  items.forEach(([k, q, cc, f, d], n) => {
+    const col = color(cc), parts = [RF.I[k].t + ' ס״מ', col ? 'צבע ' + col.n : 'צבע עוד לא נבחר'];
+    if (f === 0 || f === 1) parts.push(f ? 'רגליות 4 ס״מ' : 'בלי רגליות'); if (typeof d === 'string') parts.push(/^S?[RL]$/.test(d) ? 'ניקוז ' + RF.where(k, d) : 'בלי ניקוז'); parts.push('כמות: ' + q);
+    g.font = '400 29px Heebo,Arial,sans-serif'; const lines = ['']; for (const w of parts.join(', ').split(' ')) { const t = (lines[lines.length - 1] + ' ' + w).trim(); if (g.measureText(t).width > W - 2 * M - 60) lines.push(w); else lines[lines.length - 1] = t; }
+    if (y + lines.length * 42 > H - 190) plain();
+    text(n + 1 + '.', W - M, y, 29); for (const l of lines) { text(l, W - M - 60, y, 29); y += 42; } y += 20;
+  });
+  if (y > H - 170) plain(); text(`סה״כ יחידות: ${total}`, W - M, y + 14, 32, INK, 500);
   out.forEach((cv, i) => { g = cv.getContext('2d'); rule(H - 120); text('רופטון אדניות בע״מ', W - M, H - 72, 26, SOFT); g.textAlign = 'left'; g.direction = 'ltr'; text('052-6440846', M, H - 72, 26, SOFT); g.textAlign = 'center'; if (out.length > 1) text(`${i + 1} / ${out.length}`, W / 2, H - 72, 26, SOFT); });
   return out;
 }
