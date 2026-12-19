@@ -2,7 +2,7 @@
 {
 const $ = i => document.getElementById(i), d3 = $('d3');
 const COL = [['אוף־וייט', '#d3cabb'], ['גרפיט', '#44484d'], ['טורקיז', '#4f8797'], ['כתום', '#c4601c'], ['טרקוטה', '#b8694a'], ['סגול אפור', '#857a80']];
-let rim, partM, holeM, T, D, scene, cam, ren, ctl, body, mat, soilM, green, stoneTex, loadP, key, group = [], cur = null, sheet = false, plants = true, open = false, spin = true;
+let sp = null, rim, partM, holeM, T, D, scene, cam, ren, ctl, body, mat, soilM, green, stoneTex, loadP, key, group = [], cur = null, sheet = false, plants = true, open = false, spin = true;
 const script = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.append(s); });
 const load = () => loadP ||= (async () => {
   await script('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
@@ -96,7 +96,7 @@ function build() {
   if (dr) body.add(drain(s, bl, bw, dr));
   if (plants) {
     const y = s.h - .016, q = y / s.h, sl = bl + (s.l - bl) * q - 2 * t + .004, sw = bw + (s.w - bw) * q - 2 * t + .004, so = new T.Mesh(s.kind === 'cyl' ? new T.CircleGeometry(sl / 2, 60) : new T.PlaneGeometry(sl, sw), soilM); so.rotation.x = -Math.PI / 2; so.position.y = y; so.receiveShadow = true; body.add(so);
-    const pl = PLAN3[key.split('-')[0]]?.[group.indexOf(key)] || ['bushA'], wide = s.l > s.w * 1.35, z = wide ? Math.min(s.w * 1.45, .52) : sl * .97, c = wide ? Math.max(2, Math.round(s.l / (z * .78))) : 1;
+    const pl = sp ? ['bushA', 'olive', 'fern', 'succ', 'bushB'] : PLAN3[key.split('-')[0]]?.[group.indexOf(key)] || ['bushA'], wide = s.l > s.w * 1.35, z = wide ? Math.min(s.w * 1.45, .52) : sl * .97, c = wide ? Math.max(2, Math.round(s.l / (z * .78))) : 1;
     for (let i = 0; i < c; i++) body.add(clump(pl[i % pl.length], wide ? (i - (c - 1) / 2) * (sl - z * .8) / (c - 1) : 0, y, z * (wide && pl[i % pl.length] === 'olive' ? 1.15 : 1), i * .7 + .2));
   }
   const cm = v => String(Math.round(v * 100)), k = .05;
@@ -106,21 +106,24 @@ function build() {
   $('v-t').textContent = RF.I[key].t; $('v-s').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === key)); label(); $('v-s').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   $('v-c').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', cur.n === COL[i][0])); $('v-n').textContent = (cur.n ? 'גוון: ' + cur.n : 'הצבע שבתמונה') + '. במסכים שונים הגוון נראה מעט אחרת.'; $('v-p').setAttribute('aria-pressed', plants);
   const sh = RF.shape(key); $('v-f').setAttribute('aria-pressed', !!x.f); $('v-d').setAttribute('aria-pressed', !!dr); $('v-e').hidden = !dr || sh === 'cyl'; $('v-b').hidden = sh !== 'rect';
+  $('v-n').classList.toggle('hint', !!dr && sh !== 'cyl');
   if (dr) { $('v-b').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.b === (dr[0] === 'S' ? 'S' : ''))); $('v-r').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === dr.slice(-1))); if (sh !== 'cyl') $('v-n').textContent = 'ימין ושמאל הם כשעומדים מול הפאה עם הניקוז.'; }
 }
 const label = () => $('v-a').textContent = 'בחירת כמות';
+// מרחק המצלמה לפי גודל הדגם
+const reach = L => { const r = Math.max(...L.map(s => Math.hypot(s.l, s.w, s.h * 1.5) / 2)), asp = $('cv').clientWidth / $('cv').clientHeight; return r / Math.sin(.28) / Math.min(1, asp) * 1.16; };
 function frame() {
   if (!open) return; requestAnimationFrame(frame);
   const c = $('cv'), w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.floor(w * ren.getPixelRatio()) || c.height !== Math.floor(h * ren.getPixelRatio())) { ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   if (sheet) cam.setViewOffset(w, h, 0, h * .18, w, h); else if (cam.view?.enabled) cam.clearViewOffset(); body?.traverse(o => { if (o.userData.leaf) { o.getWorldDirection(D); o.visible = Math.abs(D.x * cam.position.x + D.z * cam.position.z) > .3 * Math.hypot(cam.position.x, cam.position.z); } }); ctl.autoRotate = spin; ctl.autoRotateSpeed = 1.1; ctl.update(); ren.render(scene, cam);
 }
 async function show(k) {
-  const box = document.querySelector(`.c button[data-k="${k}"]`).parentNode; group = [...box.children].map(b => b.dataset.k); key = k; cur = RF.cur(k);
+  sp = k === 'x' ? Z : null; $('v-z').hidden = !sp; d3.classList.toggle('cu', !!sp); const box = sp ? { children: [] } : document.querySelector(`.c button[data-k="${k}"]`).parentNode; group = sp ? ['x'] : [...box.children].map(b => b.dataset.k); key = k; cur = sp ? sp.c || { n: '', h: RF.DEF.x } : RF.cur(k); if (sp) size();
   $('v-s').innerHTML = [...box.children].map(b => `<button data-v="${b.dataset.k}">${[...b.querySelectorAll('span')].map(x => `<span>${x.textContent}</span>`).join('')}</button>`).join('');
   $('v-w').hidden = false; $('v-w').textContent = 'טוען את המודל'; $('v-t').textContent = RF.I[k].t; d3.showModal(); document.body.style.overflow = 'hidden';
   try { await load(); } catch (e) { loadP = null; $('v-w').textContent = 'התצוגה לא נטענה. בדקו את החיבור ונסו שוב.'; return; }
   if (!d3.open) return; $('v-w').hidden = true; spin = !matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const r = Math.max(...group.map(q => { const s = spec(q); return Math.hypot(s.l, s.w, s.h * 1.5) / 2; })), asp = $('cv').clientWidth / $('cv').clientHeight, dd = r / Math.sin(.28) / Math.min(1, asp) * 1.16; ctl.minDistance = dd * .35; ctl.maxDistance = dd * 1.6; ctl.target.set(0, .2, 0); cam.position.set(dd * .42, dd * .36, dd * .83); build(); if (!open) { open = true; frame(); }
+  const dd = reach(group.map(spec)) * (sp ? .86 : 1); ctl.minDistance = dd * .35; ctl.maxDistance = dd * 1.6; ctl.target.set(0, .2, 0); cam.position.set(dd * .42, dd * .36, dd * .83); build(); if (!open) { open = true; frame(); }
 }
 RF.show = show;
 d3.addEventListener('close', () => { open = false; document.body.style.overflow = ''; });
@@ -134,9 +137,27 @@ $('v-b').onclick = e => { const b = e.target.closest('button'); if (b && T) put(
 $('v-r').onclick = e => { const b = e.target.closest('button'); if (b && T) put((RF.ext(key).d[0] === 'S' ? 'S' : '') + b.dataset.r); };
 $('v-c').innerHTML = COL.map((c, i) => `<button data-i="${i}" aria-label="${c[0]}" title="${c[0]}" style="background:${c[1]}"></button>`).join('');
 $('v-c').onclick = e => { const b = e.target.closest('button'); if (b && T) { use({ n: COL[b.dataset.i][0], h: COL[b.dataset.i][1] }); } };
-const use = c => { RF.paint(key, c); cur = c || RF.cur(key); build(); };
+const use = c => { if (sp) { sp.c = c; cur = c || { n: '', h: RF.DEF.x }; } else { RF.paint(key, c); cur = c || RF.cur(key); } build(); };
+// מידה מיוחדת. כאן משנים את הגבולות: מינימום ומקסימום בס״מ
+const LIM = { l: [30, 240], w: [15, 100], h: [15, 90] }, Z = { l: 160, w: 40, h: 50, q: false, c: null };
+const size = () => {
+  const m = Z.q ? LIM.w[1] : LIM.l[1]; Z.l = Math.max(LIM.l[0], Math.min(m, Z.l)); if (Z.q) Z.w = Z.l; const mw = Math.min(LIM.w[1], Z.l); Z.w = Math.max(LIM.w[0], Math.min(mw, Z.w));
+  for (const [i, a, b] of [['l', LIM.l[0], m], ['w', LIM.w[0], mw], ['h', ...LIM.h]]) for (const e of [$('z' + i), $('z' + i + 'n')]) { e.min = a; e.max = b; if (e !== document.activeElement || e.type === 'range') e.value = Z[i]; }
+  $('zww').hidden = Z.q; $('zlt').textContent = Z.q ? 'צלע' : 'אורך'; $('zs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.q === '1') === Z.q));
+  RF.I.x = { t: `אדנית במידה מיוחדת, אורך ${Z.l}, רוחב ${Z.w}, גובה ${Z.h}` };
+};
+let zf = 0;
+const resize = () => { size(); if (!zf) zf = requestAnimationFrame(() => { zf = 0; if (!T || !open) return; const dd = reach([spec('x')]) * .86, v = cam.position.clone().sub(ctl.target).setLength(dd); build(); cam.position.copy(ctl.target).add(v); ctl.minDistance = dd * .35; ctl.maxDistance = dd * 1.6; }); };
+for (const i of ['l', 'w', 'h']) {
+  $('z' + i).addEventListener('input', e => { Z[i] = +e.target.value; resize(); });
+  $('z' + i + 'n').addEventListener('input', e => { const v = Math.round(+e.target.value); if (v >= +e.target.min && v <= +e.target.max) { Z[i] = v; resize(); } });
+  $('z' + i + 'n').addEventListener('change', e => { const v = Math.round(+e.target.value); if (v) Z[i] = Math.max(+e.target.min, Math.min(+e.target.max, v)); e.target.value = Z[i]; resize(); e.target.value = Z[i]; });
+  $('z' + i + 'n').addEventListener('focus', e => e.target.select());
+}
+$('zs').onclick = e => { const b = e.target.closest('button'); if (b && Z.q !== (b.dataset.q === '1')) { Z.q = !Z.q; if (Z.q) { Z.rl = Z.l; Z.l = Z.w; } else Z.l = Math.max(Z.rl || 160, Z.l); resize(); } };
+$('spb').onclick = () => show('x');
 $('v-m').onclick = () => { if (!T) return; sheet = true; const c0 = cur, u = RF.snap(); pickColor(cur, c => use(c), { done: () => sheet = false, undo: () => { u(); cur = c0; build(); } }); };
 $('v-p').onclick = () => { plants = !plants; if (T) build(); };
-$('v-a').onclick = () => RF.add(key, cur);
+$('v-a').onclick = () => { if (!sp) return RF.add(key, cur); const k = `x-${Z.l}-${Z.w}-${Z.h}`; RF.custom(k); RF.setExt(k, RF.ext('x')); RF.add(k, cur); };
 document.querySelectorAll('[data-3d]').forEach(b => b.onclick = () => { const a = [...b.closest('.g').querySelectorAll('.c button')]; show((a.find(x => x.getAttribute('aria-pressed') === 'true') || a[0]).dataset.k); });
 }

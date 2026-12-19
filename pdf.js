@@ -15,7 +15,7 @@ async function photo(k, col) {
 }
 async function pages(o) {
   await Promise.all(['400 30px Heebo', '500 30px Heebo'].map(f => document.fonts.load(f, 'אב12'))).catch(() => {});
-  const logo = await img('img/logo.webp'), items = o.i.filter(x => RF.I[x[0]]).slice(0, 80), out = [], total = items.reduce((a, x) => a + (+x[1] || 0), 0);
+  const logo = await img('img/logo.webp'), items = o.i.filter(x => RF.I[x[0]] || RF.custom(String(x[0]))).slice(0, 80), out = [], total = items.reduce((a, x) => a + (+x[1] || 0), 0);
   let c, g, y;
   const text = (t, x, yy, size, col = INK, weight = 400, max) => { g.font = `${weight} ${size}px Heebo,Arial,sans-serif`; g.fillStyle = col; let s = String(t); if (max && g.measureText(s).width > max) { while (s && g.measureText(s + '…').width > max) s = s.slice(0, -1); s += '…'; } g.fillText(s, x, yy); return g.measureText(s).width; };
   const rule = (yy, col = '#dcdfd9') => { g.fillStyle = col; g.fillRect(M, yy, W - 2 * M, 2); };
@@ -34,6 +34,10 @@ async function pages(o) {
     const h = 218; if (y + h > H - 190) page();
     const ph = await photo(k, col), bw = 250, bh = 170, bx = W - M - bw, by = y + 24;
     if (ph) { const s = Math.min(bw / ph.w, bh / ph.im.height), w = ph.w * s, hh = ph.im.height * s, dx = bx + (bw - w) / 2, dy = by + (bh - hh) / 2; if (ph.bg) { g.fillStyle = ph.bg; g.fillRect(dx + 1, dy + 1, w - 2, hh - 2); } g.drawImage(ph.im, ph.x, 0, ph.w, ph.im.height, dx, dy, w, hh); }
+    else if (k[0] === 'x') { // מידה מיוחדת: שרטוט ביחס הנכון
+      const [l, w, hh] = k.split('-').slice(1).map(Number), s = Math.min((bw - 10) / (l + w * .5), (bh - 10) / (hh + w * .32)), L = l * s, D = w * s * .5, E = w * s * .32, HH = hh * s, X = bx + (bw - L - D) / 2, Y = by + (bh + HH + E) / 2, face = (p, shade) => { g.beginPath(); p.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); g.fillStyle = col?.h || RF.DEF.x; g.fill(); g.fillStyle = `rgba(0,0,0,${shade})`; g.fill(); g.strokeStyle = '#2f373b'; g.lineWidth = 2; g.stroke(); };
+      face([[X, Y], [X + L, Y], [X + L, Y - HH], [X, Y - HH]], 0); face([[X + L, Y], [X + L + D, Y - E], [X + L + D, Y - E - HH], [X + L, Y - HH]], .22); face([[X, Y - HH], [X + L, Y - HH], [X + L + D, Y - HH - E], [X + D, Y - HH - E]], .45);
+    }
     const x = bx - 34, mw = x - M - 170; text(name, x, y + 58, 34, INK, 500, mw); text(size, x, y + 100, 30, INK, 400, mw);
     if (col) { g.beginPath(); g.arc(x - 15, y + 132, 15, 0, 7); g.fillStyle = col.h; g.fill(); g.strokeStyle = '#2f373b55'; g.lineWidth = 1.5; g.stroke(); text(col.n, x - 42, y + 142, 28, INK, 400, mw - 42); } else text('צבע: עוד לא נבחר', x, y + 142, 28, SOFT);
     if (rows.length) text(rows.join('   |   '), x, y + 184, 28, INK, 400, x - M);
