@@ -73,7 +73,8 @@ function dim(a, b, off, text) {
   const c = document.createElement('canvas'); c.width = 160; c.height = 80; const x = c.getContext('2d'); x.fillStyle = 'rgba(255,255,255,.94)'; x.beginPath(); x.moveTo(30, 8); x.arcTo(150, 8, 150, 72, 20); x.arcTo(150, 72, 10, 72, 20); x.arcTo(10, 72, 10, 8, 20); x.arcTo(10, 8, 150, 8, 20); x.fill(); x.fillStyle = '#2f373b'; x.font = '500 46px Heebo,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 80, 42);
   const tx = new T.CanvasTexture(c); tx.encoding = T.sRGBEncoding; const s = new T.Sprite(new T.SpriteMaterial({ map: tx, depthTest: false, sizeAttenuation: false })); s.scale.set(.07, .035, 1); s.position.copy(A).lerp(B, .5).add(o); s.renderOrder = 9; G.add(s); return G;
 }
-const FOOT = .04;
+const FOOT = .04, TURN = { S: Math.PI / 2, B: Math.PI, W: -Math.PI / 2 };
+let mu = null; // חלון "עוד ניקוזים": הצד הנבחר ומאיפה נפתח
 // רגליות בגובה 4 ס״מ, ארבע בפינות
 function feet(s, bl, bw) {
   const G = new T.Group(), g = new T.CylinderGeometry(.026, .025, FOOT, 32), r = s.kind === 'cyl' ? bl / 2 * .66 : 0;
@@ -82,7 +83,7 @@ function feet(s, bl, bw) {
 }
 // מחבר ניקוז בתחתית הדופן. ימין ושמאל לפי מי שעומד מול הפאה
 function drain(s, bl, bw, d, black) {
-  const y = .048, q = y / s.h, small = d[0] === 'S', L = bl + (s.l - bl) * q, W = bw + (s.w - bw) * q, span = small ? W : L, out = (small ? L : W) / 2, x = s.kind === 'cyl' || d.endsWith('M') ? 0 : (d.endsWith('R') ? 1 : -1) * (span / 2 - Math.min(.1, span * .28)), G = new T.Group(), I = new T.Group();
+  const y = .048, q = y / s.h, small = d[0] === 'S' || d[0] === 'W', L = bl + (s.l - bl) * q, W = bw + (s.w - bw) * q, span = small ? W : L, out = (small ? L : W) / 2, x = s.kind === 'cyl' || d.endsWith('M') ? 0 : (d.endsWith('R') ? 1 : -1) * (span / 2 - Math.min(.1, span * .28)), G = new T.Group(), I = new T.Group();
   partM.color.copy(lin(black ? '#1d1e20' : '#f3f3f1')); holeM.color.copy(lin(black ? '#050506' : '#8d8e91'));
   const add = (g, z, m = partM) => { const o = new T.Mesh(g, m); o.position.z = z; o.castShadow = m === partM; o.receiveShadow = true; I.add(o); };
   const disc = (r1, r2, h) => new T.CylinderGeometry(r1, r2, h, 48).rotateX(Math.PI / 2);
@@ -91,7 +92,7 @@ function drain(s, bl, bw, d, black) {
   const a = .0142, c = .003, sh = new T.Shape(); sh.moveTo(-a + c, -a); sh.lineTo(a - c, -a); sh.quadraticCurveTo(a, -a, a, -a + c); sh.lineTo(a, a - c); sh.quadraticCurveTo(a, a, a - c, a); sh.lineTo(-a + c, a); sh.quadraticCurveTo(-a, a, -a, a - c); sh.lineTo(-a, -a + c); sh.quadraticCurveTo(-a, -a, -a + c, -a);
   sh.holes.push(new T.Path().absarc(0, 0, .0105, 0, Math.PI * 2, true)); add(new T.ExtrudeGeometry(sh, { depth: .0125, bevelEnabled: true, bevelSize: .0008, bevelThickness: .0008, bevelSegments: 3, curveSegments: 32 }), .005);
   add(new T.CircleGeometry(.0112, 40), .0062, holeM);
-  I.position.set(x, y, out); G.add(I); if (small) G.rotation.y = Math.PI / 2; return G;
+  I.position.set(x, y, out); G.add(I); G.rotation.y = TURN[d.slice(0, -1)] || 0; return G;
 }
 const drop = o => o.traverse(m => { m.geometry?.dispose(); if (m.isSprite) { m.material.map.dispose(); m.material.dispose(); } });
 function build() {
@@ -100,10 +101,10 @@ function build() {
   const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = true; body.add(m);
   const x = RF.ext(key), dr = RF.fix(key, x.d); if (x.f) { footM.color.copy(mat.color); body.add(feet(s, bl, bw)); body.position.y = FOOT; }
   rim.constant = -(s.h + (x.f ? FOOT : 0) - .001); // עלים לא יורדים מתחת לשפה, אחרת הם חוצים את הדופן
-  if (dr) body.add(drain(s, bl, bw, dr, x.n === 'b'));
+  for (const p of RF.pts(key, x.d, x.e)) body.add(drain(s, bl, bw, p, x.n === 'b'));
   if (plants) {
     const y = s.h - .016, q = y / s.h, sl = bl + (s.l - bl) * q - 2 * t + .004, sw = bw + (s.w - bw) * q - 2 * t + .004, so = new T.Mesh(s.kind === 'cyl' ? new T.CircleGeometry(sl / 2, 60) : new T.PlaneGeometry(sl, sw), soilM); so.rotation.x = -Math.PI / 2; so.position.y = y; so.receiveShadow = true; body.add(so);
-    const pl = sp ? ['bushA', 'olive', 'fern', 'succ', 'bushB'] : PLAN3[key.split('-')[0]]?.[group.indexOf(key)] || ['bushA'], wide = s.l > s.w * 1.35, z = wide ? Math.min(s.w * 1.45, .52) : sl * .97, c = wide ? Math.max(2, Math.round(s.l / (z * .78))) : 1;
+    const pl = key[0] === 'x' ? ['bushA', 'olive', 'fern', 'succ', 'bushB'] : PLAN3[key.split('-')[0]]?.[group.indexOf(key)] || ['bushA'], wide = s.l > s.w * 1.35, z = wide ? Math.min(s.w * 1.45, .52) : sl * .97, c = wide ? Math.max(2, Math.round(s.l / (z * .78))) : 1;
     for (let i = 0; i < c; i++) body.add(clump(pl[i % pl.length], wide ? (i - (c - 1) / 2) * (sl - z * .8) / (c - 1) : 0, y, z * (wide && pl[i % pl.length] === 'olive' ? 1.15 : 1), i * .7 + .2));
   }
   const cm = v => String(Math.round(v * 100)), k = .05;
@@ -113,8 +114,10 @@ function build() {
   $('v-t').textContent = RF.I[key].t; $('v-s').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === key)); label(); $('v-s').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   $('v-c').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', cur.n === COL[i][0])); $('v-n').textContent = (cur.n ? 'גוון: ' + cur.n : 'הצבע שבתמונה') + '. במסכים שונים הגוון נראה מעט אחרת.'; $('v-p').setAttribute('aria-pressed', plants);
   const sh = RF.shape(key); $('v-f').setAttribute('aria-pressed', !!x.f); $('v-d').setAttribute('aria-pressed', !!dr); $('v-e').hidden = !dr; $('v-r').hidden = sh === 'cyl'; $('v-k').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === (x.n || 'w'))); $('v-b').hidden = sh !== 'rect';
+  const many = RF.multi(key, x.d, x.e), np = RF.pts(key, x.d, x.e).length; if (many) $('v-b').hidden = $('v-r').hidden = true;
+  $('v-g').innerHTML = np > 1 ? `${np} ניקוזים, עריכה<small>נוספים בתוספת תשלום</small>` : many ? 'עריכת ניקוזים' : '+ עוד ניקוזים<small>בתוספת תשלום</small>'; if (mu) panel();
   $('v-n').classList.toggle('hint', !!dr && sh !== 'cyl');
-  if (dr) { $('v-b').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.b === (dr[0] === 'S' ? 'S' : ''))); $('v-r').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === dr.slice(-1))); if (sh !== 'cyl') $('v-n').textContent = 'ימין ושמאל הם כשעומדים מול הפאה עם הניקוז.'; }
+  if (dr) { $('v-b').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.b === (dr[0] === 'S' ? 'S' : ''))); $('v-r').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === dr.slice(-1))); if (sh !== 'cyl' && !many) $('v-n').textContent = 'ימין ושמאל הם כשעומדים מול הפאה עם הניקוז.'; }
 }
 const label = () => $('v-a').textContent = 'בחירת כמות';
 // מרחק המצלמה לפי גודל הדגם
@@ -124,21 +127,36 @@ function frame() {
   const c = $('cv'), w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.floor(w * ren.getPixelRatio()) || c.height !== Math.floor(h * ren.getPixelRatio())) { ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   if (sheet) cam.setViewOffset(w, h, 0, h * .18, w, h); else if (cam.view?.enabled) cam.clearViewOffset(); body?.traverse(o => { if (o.userData.leaf) { o.getWorldDirection(D); o.visible = Math.abs(D.x * cam.position.x + D.z * cam.position.z) > .3 * Math.hypot(cam.position.x, cam.position.z); } }); ctl.autoRotate = spin; ctl.autoRotateSpeed = 1.1; ctl.update(); ren.render(scene, cam);
 }
-async function show(k) {
-  sp = k === 'x' ? Z : null; $('v-z').hidden = !sp; d3.classList.toggle('cu', !!sp); const box = sp ? { children: [] } : document.querySelector(`.c button[data-k="${k}"]`).parentNode; group = sp ? ['x'] : [...box.children].map(b => b.dataset.k); key = k; cur = sp ? sp.c || { n: '', h: RF.DEF.x } : RF.cur(k); if (sp) size();
+async function show(k, only) {
+  mu = only ? { side: RF.pts(k, RF.ext(k).d)[0]?.slice(0, -1) || '', list: true } : null; d3.classList.toggle('mu', !!mu); sp = k === 'x' ? Z : null; $('v-z').hidden = !sp; d3.classList.toggle('cu', !!sp); const box = sp ? { children: [] } : document.querySelector(`.c button[data-k="${k}"]`)?.parentNode || { children: [] }; group = sp ? ['x'] : [...box.children].map(b => b.dataset.k); if (!group.length) group = [k]; key = k; cur = sp ? sp.c || { n: '', h: RF.DEF.x } : RF.cur(k); if (sp) size();
   $('v-s').innerHTML = [...box.children].map(b => `<button data-v="${b.dataset.k}">${[...b.querySelectorAll('span')].map(x => `<span>${x.textContent}</span>`).join('')}</button>`).join('');
   $('v-w').hidden = false; $('v-w').textContent = 'טוען את המודל'; $('v-t').textContent = RF.I[k].t; d3.showModal(); document.body.style.overflow = 'hidden';
   try { await load(); } catch (e) { loadP = null; $('v-w').textContent = 'התצוגה לא נטענה. בדקו את החיבור ונסו שוב.'; return; }
   if (!d3.open) return; $('v-w').hidden = true; spin = !matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const dd = reach(group.map(spec)) * (sp ? .86 : 1); ctl.minDistance = dd * .35; ctl.maxDistance = dd * 1.6; ctl.target.set(0, .2, 0); cam.position.set(dd * .42, dd * .36, dd * .83); build(); if (!open) { open = true; frame(); }
+  const dd = reach(group.map(spec)) * (sp ? .86 : 1); ctl.minDistance = dd * .35; ctl.maxDistance = dd * 1.6; ctl.target.set(0, .2, 0); cam.position.set(dd * .42, dd * .36, dd * .83); if (mu) turn(); build(); if (!open) { open = true; frame(); }
 }
-RF.show = show;
+RF.show = k => show(k); RF.more = k => show(k, true);
+const turn = () => { spin = false; const r = Math.hypot(cam.position.x, cam.position.z), a = (TURN[mu.side] || 0) + .34; cam.position.x = r * Math.sin(a); cam.position.z = r * Math.cos(a); };
+const ORD = ['', 'S', 'B', 'W'];
+function panel() {
+  const x = RF.ext(key), P = RF.pts(key, x.d, x.e), cyl = RF.shape(key) === 'cyl', n = P.length;
+  $('v-t').textContent = 'מיקום הניקוזים. ' + RF.I[key].t; $('q-t').textContent = cyl ? 'איפה לשים ניקוז? אפשר לסמן כמה' : 'באיזה צד?'; $('q-s').classList.toggle('qc', cyl); $('q-l').hidden = $('q-p').hidden = cyl; $('q-p').style.display = cyl ? 'none' : '';
+  $('q-s').innerHTML = ORD.map(s => { const c = P.filter(p => p.slice(0, -1) === s).length; return `<button data-s="${s}" aria-pressed="${cyl ? !!c : s === mu.side}">${RF.SIDE[s]}${cyl ? '' : `<span>${c || 'בלי'}</span>`}</button>`; }).join('');
+  $('q-l').textContent = `ניקוזים בצד ה${RF.SIDE[mu.side]}, אפשר לסמן כמה`; $('q-p').innerHTML = Object.entries(RF.POS).map(([p, t]) => `<button data-p="${p}" aria-pressed="${P.includes(mu.side + p)}">${t}</button>`).join('');
+  $('q-k').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === (x.n || 'w'))); $('q-a').textContent = n > 1 ? `סיום, ${n} ניקוזים` : n ? 'סיום, ניקוז אחד' : 'סיום, בלי ניקוז';
+}
+const flip = p => { const x = RF.ext(key), P = RF.pts(key, x.d, x.e), L = (P.includes(p) ? P.filter(q => q !== p) : [...P, p]).sort((a, b) => ORD.indexOf(a.slice(0, -1)) - ORD.indexOf(b.slice(0, -1)) || 'RML'.indexOf(a.slice(-1)) - 'RML'.indexOf(b.slice(-1))); RF.setExt(key, { d: L[0] || '', e: L.slice(1) }); build(); };
+$('v-g').onclick = () => { if (!T) return; mu = { side: RF.fix(key, RF.ext(key).d).slice(0, -1), list: false }; d3.classList.add('mu'); turn(); build(); $('q-s').querySelector('[aria-pressed=true]')?.focus(); };
+$('q-s').onclick = e => { const b = e.target.closest('button'); if (!b || !T) return; mu.side = b.dataset.s; turn(); if (RF.shape(key) === 'cyl') flip(mu.side + 'M'); else build(); $('q-s').querySelector(`[data-s="${mu.side}"]`).focus(); };
+$('q-p').onclick = e => { const b = e.target.closest('button'); if (!b || !T) return; const p = b.dataset.p; flip(mu.side + p); $('q-p').querySelector(`[data-p="${p}"]`).focus(); };
+$('q-k').onclick = e => { const b = e.target.closest('button'); if (b && T) { RF.setExt(key, { n: b.dataset.n }); build(); } };
+$('q-a').onclick = () => { if (mu.list) return d3.close(); mu = null; d3.classList.remove('mu'); build(); };
 d3.addEventListener('close', () => { open = false; document.body.style.overflow = ''; });
 $('v-x').onclick = () => d3.close();
 $('v-s').onclick = e => { const b = e.target.closest('button'); if (b && T) { const x = RF.ext(key); key = b.dataset.v; if (!Object.keys(RF.ext(key)).length && Object.keys(x).length) RF.setExt(key, x); build(); } };
 $('v-f').onclick = () => { if (T) { RF.setExt(key, { f: RF.ext(key).f ? 0 : 1 }); build(); } };
 // מסובב את המצלמה כך שהניקוז ייראה
-const put = d => { RF.setExt(key, { d }); if (d) { spin = false; const f = RF.fix(key, d), small = f[0] === 'S', r = Math.hypot(cam.position.x, cam.position.z), a = (small ? Math.PI / 2 : 0) + (RF.shape(key) === 'cyl' ? 0 : f.endsWith('M') ? .3 : f.endsWith('R') ? .42 : -.42); cam.position.x = r * Math.sin(a); cam.position.z = r * Math.cos(a); } build(); };
+const put = d => { RF.setExt(key, { d, e: [] }); if (d) { spin = false; const f = RF.fix(key, d), small = f[0] === 'S', r = Math.hypot(cam.position.x, cam.position.z), a = (small ? Math.PI / 2 : 0) + (RF.shape(key) === 'cyl' ? 0 : f.endsWith('M') ? .3 : f.endsWith('R') ? .42 : -.42); cam.position.x = r * Math.sin(a); cam.position.z = r * Math.cos(a); } build(); };
 $('v-d').onclick = () => { if (T) put(RF.ext(key).d ? '' : 'R'); };
 $('v-b').onclick = e => { const b = e.target.closest('button'); if (b && T) put(b.dataset.b + RF.ext(key).d.slice(-1)); };
 $('v-k').onclick = e => { const b = e.target.closest('button'); if (b && T) { RF.setExt(key, { n: b.dataset.n }); build(); } };
