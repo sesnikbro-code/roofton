@@ -41,7 +41,7 @@ footer{background:#f1f2ef;padding-block:40px 110px}footer h2{font-size:28px;marg
 </style>
 <section class="w sp"><div><h3>צבע</h3><p>הגוון הטבעי הוא אוף־וייט. כל גוון ממניפת RAL בתוספת תשלום. הצבעים נראים קצת אחרת בכל טלפון ומסך, ולכן ייתכן הבדל קל בין הגוון במסך לגוון בפועל. לפני הזמנה כדאי לבדוק את הגוון במניפה מודפסת.</p></div><div><h3>ניקוז</h3><p>חיבור למערכת ניקוז מרכזית במחברי טכנורם.</p></div><div><h3>רגליות</h3><p>רגליות בגובה 4 ס״מ, כתוספת.</p></div><div><h3>עמידות</h3><p>לשימוש בחוץ: מים, לחות ושמש ישירה.</p></div></section>
 <p class="w small">כל המידות בס״מ. תמונת הפתיחה, תמונות הגדלים ותצוגת התלת מימד הן הדמיה. היחס בין הגדלים בכל תמונה נכון. הצבעים מוצגים אחרת בכל טלפון ומסך, ולכן ייתכן הבדל קל בצבע.</p>
-<footer id="req"><div class="w"><h2>הבקשה שלך</h2><p id="e">עוד לא נבחרו גדלים. לחצו על גודל בקטלוג ובחרו כמות.</p><ul id="l"></ul><div id="rf" hidden><label>שם<input id="fn" autocomplete="name"></label><label>מיקום<input id="fp" placeholder="עיר או כתובת"></label><label class="fw">הערות<input id="fh" placeholder="למשל ניקוז, רגליות, מועד"></label></div><div class="act"><a class="btn" id="wa" target="_blank" rel="noopener" href="https://wa.me/972526440846">שליחה לקבלת הצעת מחיר</a><button class="btn" id="copy">העתקת הנוסח</button></div><details id="dv"><summary>הנוסח שיישלח</summary><pre id="pv"></pre></details>טלפון ווואטסאפ: <a href="tel:+972526440846" dir="ltr">052-6440846</a></div></footer>
+<footer id="req"><div class="w"><h2>הבקשה שלך</h2><p id="e">עוד לא נבחרו גדלים. לחצו על גודל בקטלוג ובחרו כמות.</p><ul id="l"></ul><div id="rf" hidden><div class="op" role="group" aria-label="רגליות" data-o="feet"><span>רגליות</span><div><button type="button" aria-pressed="false" data-v="בלי רגליות">בלי רגליות</button><button type="button" aria-pressed="false" data-v="עם רגליות 4 ס״מ">עם רגליות 4 ס״מ</button></div></div><div class="op" role="group" aria-label="ניקוז" data-o="drain"><span>ניקוז</span><div><button type="button" aria-pressed="false" data-v="בלי ניקוז">בלי ניקוז</button><button type="button" aria-pressed="false" data-v="עם חיבור לניקוז">עם חיבור לניקוז</button></div></div><label>שם<input id="fn" autocomplete="name"></label><label>מיקום<input id="fp" placeholder="עיר או כתובת"></label></div><div class="act"><a class="btn" id="wa" target="_blank" rel="noopener" href="https://wa.me/972526440846">שליחה לקבלת הצעת מחיר</a><button class="btn" id="copy">העתקת הנוסח</button></div><details id="dv"><summary>הנוסח שיישלח</summary><pre id="pv"></pre></details>טלפון ווואטסאפ: <a href="tel:+972526440846" dir="ltr">052-6440846</a></div></footer>
 <div id="bar" hidden><span id="n" role="status"></span><span class="bb"><a class="sb" href="#req">לבקשה</a><a class="btn" id="bw" target="_blank" rel="noopener" href="https://wa.me/972526440846">וואטסאפ</a></span></div>
 <style>
 #d3{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#fff;color:var(--ink)}#d3[open]{display:flex;flex-direction:column}
@@ -79,6 +79,7 @@ input[type=number]{appearance:textfield;-moz-appearance:textfield}input::-webkit
 .c .bq{display:block;font-weight:500;font-size:12.5px}.c .bq:empty{display:none}
 .q input{width:56px;height:44px;margin:0 4px;border:1px solid #cdd1c9;border-radius:10px;text-align:center;font:16px Heebo,Arial;color:var(--ink);background:#fff}
 #rf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:640px;margin-bottom:16px;font-size:14px}#rf[hidden]{display:none}#rf .fw{grid-column:1/-1}#rf input{display:block;width:100%;height:46px;margin-top:3px;padding:0 12px;border:1px solid #cdd1c9;border-radius:10px;font:16px Heebo,Arial;color:var(--ink);background:#fff}
+.op{grid-column:1/-1}.op>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:3px}.op button{min-height:48px;padding:4px 8px;border:1px solid #cdd1c9;border-radius:10px;background:#fff;font-size:15px}.op button[aria-pressed=true]{background:var(--act);border-color:var(--act);color:#fff;font-weight:500}
 #dv{max-width:640px;margin-bottom:18px;font-size:14.5px}#dv summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline}#pv{white-space:pre-wrap;margin:0;padding:12px 14px;background:#fff;border-radius:10px;font:14.5px/1.6 Heebo,Arial}
 .bb{display:flex;gap:8px}.sb{display:inline-flex;align-items:center;min-height:50px;padding:0 16px;border:1px solid var(--act);border-radius:10px;color:var(--act);text-decoration:none}#bar .btn{padding:0 18px}#bar{font-size:15px}
 </style>
@@ -159,7 +160,7 @@ const I={"long1-0": {"t": "אדניות מלבניות, אורך 80, רוחב 20
 "trap-3": {"t": "כדי טרפז, פתח עליון 50, פתח תחתון 37, גובה 70"},
 "trap-4": {"t": "כדי טרפז, פתח עליון 40, פתח תחתון 26, גובה 90"}};
 const PR=false,KEY='roofton2-c',$=i=>document.getElementById(i),nis=n=>n.toLocaleString('he-IL')+' ₪';
-let B={},C={},GC={};try{B=JSON.parse(localStorage.getItem(KEY))||{};C=JSON.parse(localStorage.getItem(KEY+'-col'))||{};GC=JSON.parse(localStorage.getItem(KEY+'-g'))||{}}catch{}
+let B={},C={},GC={},O={};try{O=JSON.parse(localStorage.getItem(KEY+'-o'))||{}}catch{}try{B=JSON.parse(localStorage.getItem(KEY))||{};C=JSON.parse(localStorage.getItem(KEY+'-col'))||{};GC=JSON.parse(localStorage.getItem(KEY+'-g'))||{}}catch{}
 for(const k in C)if(typeof C[k]==='string')C[k]={n:C[k],h:'#d3cabb'};
 for(const o of[C,GC])for(const k in o)if(/^טמבור/.test(o[k].n))delete o[k];
 const gr=k=>k.split('-')[0],esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -167,7 +168,7 @@ for(const k in B)if(!I[k])delete B[k];
 const sum=()=>Object.keys(B).reduce((t,k)=>t+(I[k].p||0)*B[k],0),miss=()=>Object.keys(B).some(k=>!I[k].p);
 const units=()=>Object.values(B).reduce((a,q)=>a+q,0),val=i=>$(i).value.trim().replace(/\s+/g,' ');
 const one=(k,q,c)=>`${I[k].t} ס״מ\nצבע: ${c?.n||'עוד לא נבחר'}\nכמות: ${q}`;
-const wrap=(a,n)=>'שלום, אשמח לקבל הצעת מחיר מרופטון אדניות:\n\n'+a+(n?`\n\nסה״כ יחידות: ${n}`:'')+[['שם','fn'],['מיקום','fp'],['הערות','fh']].map(([t,i])=>val(i)?`\n${t}: ${val(i)}`:'').join('')+'\n\nתודה.';
+const wrap=(a,n)=>'שלום, אשמח לקבל הצעת מחיר מרופטון אדניות:\n\n'+a+(n?`\n\nסה״כ יחידות: ${n}`:'')+[['רגליות','feet'],['ניקוז','drain']].map(([t,i])=>O[i]?`\n${t}: ${O[i]}`:'').join('')+[['שם','fn'],['מיקום','fp']].map(([t,i])=>val(i)?`\n${t}: ${val(i)}`:'').join('')+'\n\nתודה.';
 const msg=()=>{const K=Object.keys(B);return K.length?wrap(K.map((k,i)=>`${i+1}. ${one(k,B[k],C[k])}`).join('\n\n'),units()):'שלום, אשמח לפרטים על האדניות של רופטון'};
 const wa=t=>'https://wa.me/972526440846?text='+encodeURIComponent(t);
 const link=()=>{$('wa').href=$('bw').href=wa(msg());$('pv').textContent=msg()};
@@ -196,7 +197,10 @@ $('qc').onclick=()=>{const q0=qc;pickColor(qc,c=>{qc=c;qs()},{undo:()=>{qc=q0;qs
 $('qa').onclick=()=>{B[qk]=qv();if(qc?.n)C[qk]=qc;else delete C[qk];draw();$('qq').close()};
 $('qd').onclick=()=>{delete B[qk];draw();$('qq').close()};
 $('l').addEventListener('change',e=>{const k=e.target.dataset.n;if(!k)return;const v=Math.min(9999,Math.round(+e.target.value)||0);if(v<1)delete B[k];else B[k]=v;draw()});
-for(const i of['fn','fp','fh']){try{$(i).value=localStorage.getItem(KEY+i)||''}catch{}$(i).addEventListener('input',()=>{try{localStorage.setItem(KEY+i,$(i).value)}catch{}link()})}
+// רגליות וניקוז: לחיצה בוחרת, לחיצה נוספת מבטלת
+const opt=()=>document.querySelectorAll('.op button').forEach(b=>b.setAttribute('aria-pressed',O[b.closest('.op').dataset.o]===b.dataset.v));
+$('rf').addEventListener('click',e=>{const b=e.target.closest('.op button');if(!b)return;const g=b.closest('.op').dataset.o;if(O[g]===b.dataset.v)delete O[g];else O[g]=b.dataset.v;try{localStorage.setItem(KEY+'-o',JSON.stringify(O))}catch{}opt();link()});opt();
+for(const i of['fn','fp']){try{$(i).value=localStorage.getItem(KEY+i)||''}catch{}$(i).addEventListener('input',()=>{try{localStorage.setItem(KEY+i,$(i).value)}catch{}link()})}
 paint();
 self.RF={I,has:k=>!!B[k],cur:k=>C[k]||GC[gr(k)]||{n:'',h:DEF[gr(k)]||'#ffffff'},paint:(k,c)=>setG(gr(k),c),snap,add:(k,c)=>openQ(k,c)};
 }</script><script src="ral.js"></script><script src="color.js"></script><script src="plants.js"></script><script src="view.js"></script></body></html>
