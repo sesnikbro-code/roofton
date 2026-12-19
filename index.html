@@ -20,7 +20,18 @@ header{text-align:center;padding:12px 0 14px}header img{width:132px;margin:auto}
 .hero{text-align:center;padding:26px 0 34px}.hero h1{font-size:clamp(28px,6vw,42px)}.hero p{color:var(--soft);margin:8px auto 18px;max-width:34em;padding-inline:20px}
 nav{position:sticky;top:0;z-index:2;background:#fff;border-block:1px solid var(--line)}nav div{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none;font-size:15px}nav a{flex:none;padding:14px 0;text-decoration:none}
 </style>
-<span id="ver" style="position:absolute;top:6px;left:14px;font-size:13px;color:var(--soft)">2.5</span>
+<span id="ver" style="position:absolute;top:6px;left:14px;font-size:13px;color:var(--soft)">2.6</span>
+<script>
+// עדכון עצמאי: בכל פתיחה, ובחזרה לאפליקציה אחרי דקה ומעלה, בודקים את מספר הגרסה בשרת וטוענים את החדשה
+(()=>{const now=document.getElementById('ver').textContent.trim(),q=new URLSearchParams(location.search);let away=0,busy=false;
+if(q.has('g'))history.replaceState(null,'',location.pathname+location.hash);
+const check=async()=>{if(busy||!navigator.onLine||!location.protocol.startsWith('http'))return;busy=true;
+try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}),v=r.ok&&/id="ver"[^>]*>\s*([\d.]+)/.exec(await r.text())?.[1];
+let tried;try{tried=sessionStorage.getItem('rf-up')}catch{}
+if(v&&v!==now&&v!==tried&&!document.querySelector('dialog[open]:not(#pd)')){try{sessionStorage.setItem('rf-up',v)}catch{}location.replace(location.pathname+'?g='+v+location.hash)}}catch{}busy=false};
+check();addEventListener('pageshow',e=>{if(e.persisted)check()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(away&&Date.now()-away>6e4)check()})})();
+</script>
 <header><img src="img/logo.webp" width="610" height="550" alt="רופטון אדניות בע״מ"><div class="hs"><a class="btn" id="ws" target="_blank" rel="noopener" href="https://wa.me/?text=%D7%A7%D7%98%D7%9C%D7%95%D7%92%20%D7%94%D7%90%D7%93%D7%A0%D7%99%D7%95%D7%AA%20%D7%95%D7%94%D7%9B%D7%93%D7%99%D7%9D%20%D7%A9%D7%9C%20%D7%A8%D7%95%D7%A4%D7%98%D7%95%D7%9F%3A%0Ahttps%3A//sesnikbro-code.github.io/roofton/">שליחת קישור בוואטסאפ</a><button class="btn" id="cs">שליחת הקטלוג ב־PDF</button></div></header>
 <video class="top" id="hv" src="hero.mp4?v=2" poster="img/hero.jpg" width="1376" height="768" autoplay muted loop playsinline aria-label="מרפסת עם כדים ואדניות קומפוזיטיים בכמה צבעים"></video>
 <div class="hero"><h1>אדניות וכדים בעבודת יד</h1><p>חומר קומפוזיטי בקווים נקיים. לחצו על גודל כדי לבחור כמות, על צבע כדי להחליף גוון, או על תלת מימד כדי לסובב.</p></div>
@@ -242,4 +253,4 @@ for(const i of['fn','fs','fc']){try{$(i).value=localStorage.getItem(KEY+i)||''}c
 paint();
 $('pb').onclick=()=>RF.pdf(pack(list()));
 self.RF={I,custom,DEF,where,relink:()=>link(),shape,fix,ext:k=>X[k]||{},setExt:(k,x)=>{X[k]={...X[k],...x};saveX();draw()},has:k=>!!B[k],cur:k=>C[k]||GC[gr(k)]||{n:'',h:DEF[gr(k)]||'#ffffff'},paint:(k,c)=>setG(gr(k),c),snap,add:(k,c)=>openQ(k,c)};
-}</script><script src="ral.js"></script><script src="color.js"></script><script src="plants.js"></script><script src="view.js?v=5"></script><script src="pdf.js?v=5"></script></body></html>
+}</script><script src="ral.js?v=1"></script><script src="color.js?v=1"></script><script src="plants.js?v=1"></script><script src="view.js?v=5"></script><script src="pdf.js?v=5"></script></body></html>
