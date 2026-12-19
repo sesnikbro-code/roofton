@@ -45,6 +45,15 @@ async function pages(o) {
     y += h; rule(y); y += 2;
   }
   text(`סה״כ יחידות: ${total}`, W - M, y + 66, 38, INK, 500);
+  // הערות הלקוח, עד 200 תווים
+  const memo = (yy, size, fresh) => {
+    const t = String(o.t || '').slice(0, 200).trim(); if (!t) return;
+    g.font = `400 ${size}px Heebo,Arial,sans-serif`; const lines = [], max = W - 2 * M;
+    for (const par of t.split(/\n/)) { let l = ''; for (let w of par.split(/\s+/)) { while (g.measureText(w).width > max) { let n = w.length; while (g.measureText(w.slice(0, n)).width > max) n--; if (l) lines.push(l); l = ''; lines.push(w.slice(0, n)); w = w.slice(n); } const q = (l + ' ' + w).trim(); if (g.measureText(q).width > max) { lines.push(l); l = w; } else l = q; } if (l) lines.push(l); }
+    if (yy + (lines.length + 1) * size * 1.5 > H - 150) { fresh(); yy = y + 50; }
+    text('הערות', W - M, yy, size + 2, INK, 500); for (const l of lines) text(l, W - M, yy += size * 1.5, size);
+  };
+  memo(y + 136, 30, page);
   // דף רשימה: שורות טקסט בלבד, בלי תמונות
   const plain = () => { c = document.createElement('canvas'); c.width = W; c.height = H; g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.direction = 'rtl'; g.textAlign = 'right'; out.push(c); y = 120; };
   plain(); text(['רשימת פריטים', o.n, o.p, String(o.d || '').slice(0, 10)].filter(Boolean).join(', '), W - M, y, 32, INK, 500, W - 2 * M); y += 70;
@@ -55,7 +64,7 @@ async function pages(o) {
     if (y + lines.length * 42 > H - 190) plain();
     text(n + 1 + '.', W - M, y, 29); for (const l of lines) { text(l, W - M - 60, y, 29); y += 42; } y += 20;
   });
-  if (y > H - 170) plain(); text(`סה״כ יחידות: ${total}`, W - M, y + 14, 32, INK, 500);
+  if (y > H - 170) plain(); text(`סה״כ יחידות: ${total}`, W - M, y + 14, 32, INK, 500); memo(y + 84, 29, plain);
   out.forEach((cv, i) => { g = cv.getContext('2d'); rule(H - 120); text('רופטון אדניות בע״מ', W - M, H - 72, 26, SOFT); g.textAlign = 'left'; g.direction = 'ltr'; text('052-6440846', M, H - 72, 26, SOFT); g.textAlign = 'center'; if (out.length > 1) text(`${i + 1} / ${out.length}`, W / 2, H - 72, 26, SOFT); });
   return out;
 }
