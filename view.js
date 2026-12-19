@@ -1,0 +1,115 @@
+// תצוגת תלת מימד. הצורה נבנית מהמידות שבשם הפריט, אין צורך בקובצי דגם.
+{
+const $ = i => document.getElementById(i), d3 = $('d3');
+const COL = [['אוף־וייט', '#d3cabb'], ['גרפיט', '#44484d'], ['טורקיז', '#4f8797'], ['כתום', '#c4601c'], ['טרקוטה', '#b8694a'], ['סגול אפור', '#857a80']];
+let T, D, scene, cam, ren, ctl, body, mat, soilM, green, stoneTex, loadP, key, group = [], cur = null, sheet = false, plants = true, open = false, spin = true;
+const script = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.append(s); });
+const load = () => loadP ||= (async () => {
+  await script('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
+  await script('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
+  T = THREE; D = new T.Vector3(); setup();
+})();
+const spec = k => {
+  const t = RF.I[k].t, n = w => +(t.match(new RegExp(w + ' (\\d+)')) || [])[1] / 100;
+  if (t.includes('קוטר')) return { kind: 'cyl', l: n('קוטר'), w: n('קוטר'), h: n('גובה'), b: 1 };
+  if (t.includes('פתח')) return { kind: 'trap', l: n('עליון'), w: n('עליון'), h: n('גובה'), b: n('תחתון') / n('עליון') };
+  return { kind: t.includes('סדרה טרפזית') ? 'trough' : 'box', l: n('אורך'), w: n('רוחב'), h: n('גובה'), b: 1, stone: t.includes('גימור אבן') };
+};
+function speckle() {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#f1f1f1'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(255,255,255,${.3 + Math.random() * .6})`; g.beginPath(); g.arc(Math.random() * 512, Math.random() * 512, .5 + Math.random() * 1.3, 0, 7); g.fill(); }
+  for (let i = 0; i < 110; i++) { g.fillStyle = 'rgba(60,55,50,.55)'; g.beginPath(); g.arc(Math.random() * 512, Math.random() * 512, .5 + Math.random() * .7, 0, 7); g.fill(); }
+  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(2.2, 2.2); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t;
+}
+const lin = c => new T.Color(c).convertSRGBToLinear();
+function setup() {
+  ren = new T.WebGLRenderer({ canvas: $('cv'), antialias: true }); ren.setPixelRatio(Math.min(devicePixelRatio, 2)); ren.outputEncoding = T.sRGBEncoding; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; ren.shadowMap.autoUpdate = false;
+  scene = new T.Scene(); scene.background = new T.Color('#e4e3e0'); cam = new T.PerspectiveCamera(32, 1, .05, 30);
+  scene.add(new T.HemisphereLight('#ffffff', '#c9c4ba', .92));
+  const s = new T.DirectionalLight('#fff3e2', 1.05); s.position.set(-1.1, 3.4, 1.9); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.radius = 5; s.shadow.bias = -.0006; s.shadow.normalBias = .01; Object.assign(s.shadow.camera, { left: -1.6, right: 1.6, top: 1.6, bottom: -1.6, near: .5, far: 8 }); scene.add(s);
+  const f = new T.Mesh(new T.PlaneGeometry(20, 20), new T.ShadowMaterial({ opacity: .2 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; scene.add(f);
+  mat = new T.MeshStandardMaterial({ map: speckle(), roughness: .72 }); soilM = new T.MeshStandardMaterial({ color: lin('#4a372a'), roughness: 1 });
+  for (const n in PLANTS) new T.TextureLoader().load(PLANTS[n].s, t => { t.encoding = T.sRGBEncoding; t.anisotropy = 4; leafM[n] = { mat: new T.MeshStandardMaterial({ map: t, alphaTest: .42, side: T.DoubleSide, roughness: .9 }), depth: new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: t, alphaTest: .42 }) }; if (open) build(); });
+  ctl = new T.OrbitControls(cam, ren.domElement); ctl.enableDamping = true; ctl.enablePan = false; ctl.maxPolarAngle = 1.53; ctl.minPolarAngle = .55; ctl.addEventListener('start', () => spin = false);
+  new T.TextureLoader().load('img/stone.jpg', t => { t.wrapS = t.wrapT = T.MirroredRepeatWrapping; t.repeat.set(1.3, 2.2); t.encoding = T.sRGBEncoding; stoneTex = t; if (open) build(); }, undefined, () => {});
+}
+// רשת משולשים: טבעות חתך מלמטה למעלה ואז פנימה
+function shell(s) {
+  const cyl = s.kind === 'cyl', N = cyl ? 72 : 4, t = s.l < .45 ? .02 : .025, bl = s.kind === 'trough' ? s.l - .04 : s.l * s.b, bw = s.kind === 'trough' ? s.w - .05 : s.w * s.b, foot = s.kind === 'box' || cyl;
+  const ring = (l, w, y) => Array.from({ length: N }, (_, i) => cyl ? [l / 2 * Math.cos(i / N * 6.28319), y, -l / 2 * Math.sin(i / N * 6.28319)] : [[-l / 2, y, w / 2], [l / 2, y, w / 2], [l / 2, y, -w / 2], [-l / 2, y, -w / 2]][i]);
+  const in1 = .04, R = [...(foot ? [ring(bl - .03, bw - .03, 0), ring(bl - .03, bw - .03, .018), ring(bl, bw, .018)] : [ring(bl, bw, 0)]), ring(s.l, s.w, s.h), ring(s.l - 2 * t, s.w - 2 * t, s.h), ring(bl - 2 * t, bw - 2 * t, in1)];
+  const P = [], U = [], Q = [], inner = R.length - 2, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  let v = 0;
+  for (let r = 0; r < R.length - 1; r++) {
+    const step = Math.max(.0001, dist(R[r][0], R[r + 1][0])); let u = 0;
+    for (let i = 0; i < N; i++) {
+      const j = (i + 1) % N, a = R[r][i], b = R[r][j], c = R[r + 1][j], d = R[r + 1][i], w = dist(a, b), w2 = dist(d, c), off = cyl ? 0 : (w - w2) / 2, uu = cyl ? u : u;
+      P.push(...a, ...b, ...c, ...a, ...c, ...d); U.push(uu, v, uu + w, v, uu + off + w2, v + step, uu, v, uu + off + w2, v + step, uu + off, v + step);
+      if (cyl) { const sg = r >= inner ? -1 : 1, flat = R[r][0][1] === R[r + 1][0][1]; for (const p of [a, b, c, a, c, d]) { const m = Math.hypot(p[0], p[2]); Q.push(...(flat ? [0, r === inner - 1 ? 1 : -1, 0] : [sg * p[0] / m, 0, sg * p[2] / m])); } }
+      u += w;
+    }
+    v += step;
+  }
+  const L = R[R.length - 1]; for (let i = 1; i < N - 1; i++) { P.push(...L[0], ...L[i], ...L[i + 1]); for (const p of [L[0], L[i], L[i + 1]]) { U.push(p[0], p[2]); if (cyl) Q.push(0, 1, 0); } }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); if (cyl) g.setAttribute('normal', new T.Float32BufferAttribute(Q, 3)); else g.computeVertexNormals();
+  return { g, t, bl, bw };
+}
+// צמחייה: תמונות צמחים אמיתיות על מישורים מוצלבים, כדי שייראו מלאות מכל כיוון
+const leafM = {};
+function clump(name, x, y, size, turn) {
+  const p = PLANTS[name], m = leafM[name], G = new T.Group(); if (!m) return G;
+  for (let i = 0; i < 3; i++) {
+    const g = new T.PlaneGeometry(p.w * size, p.h * size); g.translate(p.c * size * (i % 2 ? -1 : 1), p.h * size / 2 - .004, 0);
+    const n = g.attributes.normal; for (let k = 0; k < n.count; k++) n.setXYZ(k, 0, 1, 0);
+    const o = new T.Mesh(g, m.mat); o.customDepthMaterial = m.depth; o.userData.leaf = 1; o.castShadow = true; o.rotation.y = turn + i * Math.PI / 3; if (i % 2) o.scale.x = -1; G.add(o);
+  }
+  G.position.set(x, y, 0); return G;
+}
+function dim(a, b, off, text) {
+  const G = new T.Group(), A = new T.Vector3(...a).add(new T.Vector3(...off)), B = new T.Vector3(...b).add(new T.Vector3(...off)), o = new T.Vector3(...off).multiplyScalar(.45), lm = new T.LineBasicMaterial({ color: '#2f373b' });
+  for (const p of [[A, B], [A.clone().sub(o), A.clone().add(o)], [B.clone().sub(o), B.clone().add(o)]]) G.add(new T.Line(new T.BufferGeometry().setFromPoints(p), lm));
+  const c = document.createElement('canvas'); c.width = 160; c.height = 80; const x = c.getContext('2d'); x.fillStyle = 'rgba(255,255,255,.94)'; x.beginPath(); x.moveTo(30, 8); x.arcTo(150, 8, 150, 72, 20); x.arcTo(150, 72, 10, 72, 20); x.arcTo(10, 72, 10, 8, 20); x.arcTo(10, 8, 150, 8, 20); x.fill(); x.fillStyle = '#2f373b'; x.font = '500 46px Heebo,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 80, 42);
+  const tx = new T.CanvasTexture(c); tx.encoding = T.sRGBEncoding; const s = new T.Sprite(new T.SpriteMaterial({ map: tx, depthTest: false, sizeAttenuation: false })); s.scale.set(.07, .035, 1); s.position.copy(A).lerp(B, .5).add(o); s.renderOrder = 9; G.add(s); return G;
+}
+const drop = o => o.traverse(m => { m.geometry?.dispose(); if (m.isSprite) { m.material.map.dispose(); m.material.dispose(); } });
+function build() {
+  if (body) { scene.remove(body); drop(body); } body = new T.Group(); 
+  const s = spec(key), { g, t, bl, bw } = shell(s); mat.map = s.stone && stoneTex ? stoneTex : (mat.user ||= mat.map); mat.color.set(cur.h); mat.color.convertSRGBToLinear(); mat.needsUpdate = true;
+  const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = true; body.add(m);
+  if (plants) {
+    const y = s.h - .035, q = y / s.h, sl = bl + (s.l - bl) * q - 2 * t + .004, sw = bw + (s.w - bw) * q - 2 * t + .004, so = new T.Mesh(s.kind === 'cyl' ? new T.CircleGeometry(sl / 2, 60) : new T.PlaneGeometry(sl, sw), soilM); so.rotation.x = -Math.PI / 2; so.position.y = y; so.receiveShadow = true; body.add(so);
+    const pl = PLAN3[key.split('-')[0]]?.[group.indexOf(key)] || ['bushA'], wide = s.l > s.w * 1.35, z = wide ? Math.min(s.w * 1.45, .52) : sl * .97, c = wide ? Math.max(2, Math.round(s.l / (z * .78))) : 1;
+    for (let i = 0; i < c; i++) body.add(clump(pl[i % pl.length], wide ? (i - (c - 1) / 2) * (sl - z * .8) / (c - 1) : 0, y, z * (wide && pl[i % pl.length] === 'olive' ? 1.15 : 1), i * .7 + .2));
+  }
+  const cm = v => String(Math.round(v * 100)), k = .05;
+  if (s.kind === 'cyl') body.add(dim([-s.l / 2, 0, s.l / 2], [s.l / 2, 0, s.l / 2], [0, 0, k], cm(s.l)), dim([-s.l / 2, 0, 0], [-s.l / 2, s.h, 0], [-k, 0, 0], cm(s.h)));
+  else { body.add(s.kind === 'trap' ? dim([-s.l / 2, s.h, s.w / 2], [s.l / 2, s.h, s.w / 2], [0, 0, k], cm(s.l)) : dim([-s.l / 2, 0, s.w / 2], [s.l / 2, 0, s.w / 2], [0, 0, k], cm(s.l)), dim([-s.l / 2, 0, s.w / 2], [-s.l / 2, s.h, s.w / 2], [-k, 0, 0], cm(s.h))); body.add(s.kind === 'trap' ? dim([-bl / 2, 0, bw / 2], [bl / 2, 0, bw / 2], [0, 0, k], cm(bl)) : dim([s.l / 2, 0, s.w / 2], [s.l / 2, 0, -s.w / 2], [k, 0, 0], cm(s.w))); }
+  scene.add(body); ren.shadowMap.needsUpdate = true; ctl.target.y = s.h * .5;
+  $('v-t').textContent = RF.I[key].t; $('v-s').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === key)); label(); $('v-s').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  $('v-c').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', cur.n === COL[i][0])); $('v-n').textContent = (cur.n ? 'גוון: ' + cur.n : 'הצבע שבתמונה') + '. במסכים שונים הגוון נראה מעט אחרת.'; $('v-p').setAttribute('aria-pressed', plants);
+}
+const label = () => $('v-a').textContent = 'בחירת כמות';
+function frame() {
+  if (!open) return; requestAnimationFrame(frame);
+  const c = $('cv'), w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.floor(w * ren.getPixelRatio()) || c.height !== Math.floor(h * ren.getPixelRatio())) { ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  if (sheet) cam.setViewOffset(w, h, 0, h * .18, w, h); else if (cam.view?.enabled) cam.clearViewOffset(); body?.traverse(o => { if (o.userData.leaf) { o.getWorldDirection(D); o.visible = Math.abs(D.x * cam.position.x + D.z * cam.position.z) > .3 * Math.hypot(cam.position.x, cam.position.z); } }); ctl.autoRotate = spin; ctl.autoRotateSpeed = 1.1; ctl.update(); ren.render(scene, cam);
+}
+async function show(k) {
+  const box = document.querySelector(`.c button[data-k="${k}"]`).parentNode; group = [...box.children].map(b => b.dataset.k); key = k; cur = RF.cur(k);
+  $('v-s').innerHTML = [...box.children].map(b => `<button data-v="${b.dataset.k}">${[...b.querySelectorAll('span')].map(x => `<span>${x.textContent}</span>`).join('')}</button>`).join('');
+  $('v-w').hidden = false; $('v-w').textContent = 'טוען את המודל'; $('v-t').textContent = RF.I[k].t; d3.showModal(); document.body.style.overflow = 'hidden';
+  try { await load(); } catch (e) { loadP = null; $('v-w').textContent = 'התצוגה לא נטענה. בדקו את החיבור ונסו שוב.'; return; }
+  if (!d3.open) return; $('v-w').hidden = true; spin = !matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const r = Math.max(...group.map(q => { const s = spec(q); return Math.hypot(s.l, s.w, s.h * 1.5) / 2; })), asp = $('cv').clientWidth / $('cv').clientHeight, dd = r / Math.sin(.28) / Math.min(1, asp) * 1.16; ctl.minDistance = dd * .35; ctl.maxDistance = dd * 1.6; ctl.target.set(0, .2, 0); cam.position.set(dd * .42, dd * .36, dd * .83); build(); if (!open) { open = true; frame(); }
+}
+d3.addEventListener('close', () => { open = false; document.body.style.overflow = ''; });
+$('v-x').onclick = () => d3.close();
+$('v-s').onclick = e => { const b = e.target.closest('button'); if (b && T) { key = b.dataset.v; build(); } };
+$('v-c').innerHTML = COL.map((c, i) => `<button data-i="${i}" aria-label="${c[0]}" title="${c[0]}" style="background:${c[1]}"></button>`).join('');
+$('v-c').onclick = e => { const b = e.target.closest('button'); if (b && T) { use({ n: COL[b.dataset.i][0], h: COL[b.dataset.i][1] }); } };
+const use = c => { RF.paint(key, c); cur = c || RF.cur(key); build(); };
+$('v-m').onclick = () => { if (!T) return; sheet = true; const c0 = cur, u = RF.snap(); pickColor(cur, c => use(c), { done: () => sheet = false, undo: () => { u(); cur = c0; build(); } }); };
+$('v-p').onclick = () => { plants = !plants; if (T) build(); };
+$('v-a').onclick = () => RF.add(key, cur);
+document.querySelectorAll('[data-3d]').forEach(b => b.onclick = () => { const a = [...b.closest('.g').querySelectorAll('.c button')]; show((a.find(x => x.getAttribute('aria-pressed') === 'true') || a[0]).dataset.k); });
+}
