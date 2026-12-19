@@ -10,8 +10,8 @@ with P() as p:
         if 'three.min' in u: return r.fulfill(path=N+'build/three.min.js',content_type='text/javascript')
         r.abort()
     g.route('**/*',rt);g.goto('http://localhost:8130/index.html',wait_until='domcontentloaded');g.wait_for_function('!!RF.pdf')
-    def s(name,k,ral,f,d,zoom=2):
-        g.evaluate("([k,r,f])=>{const c=RAL.find(x=>x[0]===r);RF.paint(k,{n:`RAL ${c[0]} ${c[1]}`,h:c[3]});RF.setExt(k,{f,d:''})}",[k,ral,f])
+    def s(name,k,ral,f,d,zoom=2,n='w'):
+        g.evaluate("([k,r,f,n])=>{const c=RAL.find(x=>x[0]===r);RF.paint(k,{n:`RAL ${c[0]} ${c[1]}`,h:c[3]});RF.setExt(k,{f,d:'',n})}",[k,ral,f,n])
         g.evaluate(f"RF.show('{k}')");g.wait_for_function("document.getElementById('v-w').hidden");g.wait_for_timeout(1500)
         if d:
             g.click('#v-d')
@@ -20,5 +20,6 @@ with P() as p:
         bb=g.locator('#cv').bounding_box();g.mouse.move(bb['x']+bb['width']/2,bb['y']+bb['height']/2)
         for _ in range(zoom):g.mouse.wheel(0,-200);g.wait_for_timeout(120)
         g.wait_for_timeout(1800);g.locator('#cv').screenshot(path=f'/tmp/cat/opt/{name}.png');g.click('#v-x')
-    s('feet','sq3-1','7016',1,'');s('dR','sq1-4','1013',0,'R');s('dL','sq1-4','1013',0,'L')
+    s('feet','sq3-1','7016',1,'');s('dR','sq1-4','7016',0,'R');s('dL','sq1-4','1013',0,'L',n='b')
+    s('nw','sq1-0','5024',0,'R',zoom=9);s('nb','sq1-0','5024',0,'R',zoom=9,n='b')
     for d in('R','L','SR','SL'):s('l'+d,'long3-0','5024',0,d)

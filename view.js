@@ -2,7 +2,7 @@
 {
 const $ = i => document.getElementById(i), d3 = $('d3');
 const COL = [['אוף־וייט', '#d3cabb'], ['גרפיט', '#44484d'], ['טורקיז', '#4f8797'], ['כתום', '#c4601c'], ['טרקוטה', '#b8694a'], ['סגול אפור', '#857a80']];
-let sp = null, rim, partM, holeM, T, D, scene, cam, ren, ctl, body, mat, soilM, green, stoneTex, loadP, key, group = [], cur = null, sheet = false, plants = true, open = false, spin = true;
+let sp = null, rim, footM, partM, holeM, T, D, scene, cam, ren, ctl, body, mat, soilM, green, stoneTex, loadP, key, group = [], cur = null, sheet = false, plants = true, open = false, spin = true;
 const script = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.append(s); });
 const load = () => loadP ||= (async () => {
   await script('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
@@ -30,7 +30,7 @@ function setup() {
   scene.add(new T.HemisphereLight('#ffffff', '#c9c4ba', .92));
   const s = new T.DirectionalLight('#fff3e2', 1.05); s.position.set(-1.1, 3.4, 1.9); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.radius = 5; s.shadow.bias = -.0006; s.shadow.normalBias = .01; Object.assign(s.shadow.camera, { left: -1.6, right: 1.6, top: 1.6, bottom: -1.6, near: .5, far: 8 }); scene.add(s);
   const f = new T.Mesh(new T.PlaneGeometry(20, 20), new T.ShadowMaterial({ opacity: .2 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; scene.add(f);
-  partM = new T.MeshStandardMaterial({ color: lin('#2b2d2f'), roughness: .55 }); holeM = new T.MeshBasicMaterial({ color: '#050505' }); mat = new T.MeshStandardMaterial({ map: speckle(), roughness: .72 }); soilM = new T.MeshStandardMaterial({ color: lin('#4a372a'), roughness: 1 });
+  partM = new T.MeshStandardMaterial({ color: lin('#f3f3f1'), roughness: .5 }); footM = new T.MeshStandardMaterial({ roughness: .72 }); holeM = new T.MeshStandardMaterial({ roughness: .9 }); mat = new T.MeshStandardMaterial({ map: speckle(), roughness: .72 }); soilM = new T.MeshStandardMaterial({ color: lin('#4a372a'), roughness: 1 });
   for (const n in PLANTS) new T.TextureLoader().load(PLANTS[n].s, t => { t.encoding = T.sRGBEncoding; t.anisotropy = 4; leafM[n] = { mat: new T.MeshStandardMaterial({ map: t, alphaTest: .42, side: T.DoubleSide, roughness: .9, clippingPlanes: [rim], clipShadows: true }), depth: new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: t, alphaTest: .42, clippingPlanes: [rim] }) }; if (open) build(); });
   ctl = new T.OrbitControls(cam, ren.domElement); ctl.enableDamping = true; ctl.enablePan = false; ctl.maxPolarAngle = 1.53; ctl.minPolarAngle = .55; ctl.addEventListener('start', () => spin = false);
   new T.TextureLoader().load('img/stone.jpg', t => { t.wrapS = t.wrapT = T.MirroredRepeatWrapping; t.repeat.set(1.3, 2.2); t.encoding = T.sRGBEncoding; stoneTex = t; if (open) build(); }, undefined, () => {});
@@ -76,24 +76,31 @@ function dim(a, b, off, text) {
 const FOOT = .04;
 // רגליות בגובה 4 ס״מ, ארבע בפינות
 function feet(s, bl, bw) {
-  const G = new T.Group(), g = new T.CylinderGeometry(.018, .015, FOOT, 20), r = s.kind === 'cyl' ? bl / 2 * .66 : 0;
-  for (const a of [-1, 1]) for (const b of [-1, 1]) { const o = new T.Mesh(g, partM); o.position.set(a * (r || bl / 2 - .05), -FOOT / 2, b * (r || bw / 2 - .05)); o.castShadow = true; G.add(o); }
+  const G = new T.Group(), g = new T.CylinderGeometry(.026, .025, FOOT, 32), r = s.kind === 'cyl' ? bl / 2 * .66 : 0;
+  for (const a of [-1, 1]) for (const b of [-1, 1]) { const o = new T.Mesh(g, footM); o.position.set(a * (r || bl / 2 - .05), -FOOT / 2, b * (r || bw / 2 - .05)); o.castShadow = true; G.add(o); }
   return G;
 }
 // מחבר ניקוז בתחתית הדופן. ימין ושמאל לפי מי שעומד מול הפאה
-function drain(s, bl, bw, d) {
-  const y = .065, q = y / s.h, small = d[0] === 'S', L = bl + (s.l - bl) * q, W = bw + (s.w - bw) * q, span = small ? W : L, out = (small ? L : W) / 2, x = s.kind === 'cyl' ? 0 : (d.endsWith('R') ? 1 : -1) * (span / 2 - Math.min(.09, span * .28)), G = new T.Group();
-  const add = (r, len, z, m = partM) => { const g = new T.CylinderGeometry(r, r, len, 32); g.rotateX(Math.PI / 2); const o = new T.Mesh(g, m); o.position.set(x, y, out + z); o.castShadow = true; G.add(o); };
-  add(.027, .016, .004); add(.017, .05, .024); add(.021, .01, .04); add(.0125, .002, .0492, holeM); if (small) G.rotation.y = Math.PI / 2; return G;
+function drain(s, bl, bw, d, black) {
+  const y = .048, q = y / s.h, small = d[0] === 'S', L = bl + (s.l - bl) * q, W = bw + (s.w - bw) * q, span = small ? W : L, out = (small ? L : W) / 2, x = s.kind === 'cyl' ? 0 : (d.endsWith('R') ? 1 : -1) * (span / 2 - Math.min(.1, span * .28)), G = new T.Group(), I = new T.Group();
+  partM.color.copy(lin(black ? '#1d1e20' : '#f3f3f1')); holeM.color.copy(lin(black ? '#050506' : '#8d8e91'));
+  const add = (g, z, m = partM) => { const o = new T.Mesh(g, m); o.position.z = z; o.castShadow = m === partM; o.receiveShadow = true; I.add(o); };
+  const disc = (r1, r2, h) => new T.CylinderGeometry(r1, r2, h, 48).rotateX(Math.PI / 2);
+  // רוזטה עגולה דקה, ועליה גוף מרובע עם פינות מעוגלות וחור עגול
+  add(disc(.0212, .0212, .006), .001); add(disc(.0195, .0212, .0012), .0046);
+  const a = .0142, c = .003, sh = new T.Shape(); sh.moveTo(-a + c, -a); sh.lineTo(a - c, -a); sh.quadraticCurveTo(a, -a, a, -a + c); sh.lineTo(a, a - c); sh.quadraticCurveTo(a, a, a - c, a); sh.lineTo(-a + c, a); sh.quadraticCurveTo(-a, a, -a, a - c); sh.lineTo(-a, -a + c); sh.quadraticCurveTo(-a, -a, -a + c, -a);
+  sh.holes.push(new T.Path().absarc(0, 0, .0105, 0, Math.PI * 2, true)); add(new T.ExtrudeGeometry(sh, { depth: .0125, bevelEnabled: true, bevelSize: .0008, bevelThickness: .0008, bevelSegments: 3, curveSegments: 32 }), .005);
+  add(new T.CircleGeometry(.0112, 40), .0062, holeM);
+  I.position.set(x, y, out); G.add(I); if (small) G.rotation.y = Math.PI / 2; return G;
 }
 const drop = o => o.traverse(m => { m.geometry?.dispose(); if (m.isSprite) { m.material.map.dispose(); m.material.dispose(); } });
 function build() {
   if (body) { scene.remove(body); drop(body); } body = new T.Group(); 
   const s = spec(key), { g, t, bl, bw } = shell(s); mat.map = s.stone && stoneTex ? stoneTex : (mat.user ||= mat.map); mat.color.set(cur.h); mat.color.convertSRGBToLinear(); mat.needsUpdate = true;
   const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = true; body.add(m);
-  const x = RF.ext(key), dr = RF.fix(key, x.d); if (x.f) { body.add(feet(s, bl, bw)); body.position.y = FOOT; }
+  const x = RF.ext(key), dr = RF.fix(key, x.d); if (x.f) { footM.color.copy(mat.color); body.add(feet(s, bl, bw)); body.position.y = FOOT; }
   rim.constant = -(s.h + (x.f ? FOOT : 0) - .001); // עלים לא יורדים מתחת לשפה, אחרת הם חוצים את הדופן
-  if (dr) body.add(drain(s, bl, bw, dr));
+  if (dr) body.add(drain(s, bl, bw, dr, x.n === 'b'));
   if (plants) {
     const y = s.h - .016, q = y / s.h, sl = bl + (s.l - bl) * q - 2 * t + .004, sw = bw + (s.w - bw) * q - 2 * t + .004, so = new T.Mesh(s.kind === 'cyl' ? new T.CircleGeometry(sl / 2, 60) : new T.PlaneGeometry(sl, sw), soilM); so.rotation.x = -Math.PI / 2; so.position.y = y; so.receiveShadow = true; body.add(so);
     const pl = sp ? ['bushA', 'olive', 'fern', 'succ', 'bushB'] : PLAN3[key.split('-')[0]]?.[group.indexOf(key)] || ['bushA'], wide = s.l > s.w * 1.35, z = wide ? Math.min(s.w * 1.45, .52) : sl * .97, c = wide ? Math.max(2, Math.round(s.l / (z * .78))) : 1;
@@ -105,7 +112,7 @@ function build() {
   scene.add(body); ren.shadowMap.needsUpdate = true; ctl.target.y = s.h * .5;
   $('v-t').textContent = RF.I[key].t; $('v-s').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === key)); label(); $('v-s').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   $('v-c').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', cur.n === COL[i][0])); $('v-n').textContent = (cur.n ? 'גוון: ' + cur.n : 'הצבע שבתמונה') + '. במסכים שונים הגוון נראה מעט אחרת.'; $('v-p').setAttribute('aria-pressed', plants);
-  const sh = RF.shape(key); $('v-f').setAttribute('aria-pressed', !!x.f); $('v-d').setAttribute('aria-pressed', !!dr); $('v-e').hidden = !dr || sh === 'cyl'; $('v-b').hidden = sh !== 'rect';
+  const sh = RF.shape(key); $('v-f').setAttribute('aria-pressed', !!x.f); $('v-d').setAttribute('aria-pressed', !!dr); $('v-e').hidden = !dr; $('v-r').hidden = sh === 'cyl'; $('v-k').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === (x.n || 'w'))); $('v-b').hidden = sh !== 'rect';
   $('v-n').classList.toggle('hint', !!dr && sh !== 'cyl');
   if (dr) { $('v-b').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.b === (dr[0] === 'S' ? 'S' : ''))); $('v-r').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === dr.slice(-1))); if (sh !== 'cyl') $('v-n').textContent = 'ימין ושמאל הם כשעומדים מול הפאה עם הניקוז.'; }
 }
@@ -134,6 +141,7 @@ $('v-f').onclick = () => { if (T) { RF.setExt(key, { f: RF.ext(key).f ? 0 : 1 })
 const put = d => { RF.setExt(key, { d }); if (d) { spin = false; const f = RF.fix(key, d), small = f[0] === 'S', r = Math.hypot(cam.position.x, cam.position.z), a = (small ? Math.PI / 2 : 0) + (RF.shape(key) === 'cyl' ? 0 : f.endsWith('R') ? .42 : -.42); cam.position.x = r * Math.sin(a); cam.position.z = r * Math.cos(a); } build(); };
 $('v-d').onclick = () => { if (T) put(RF.ext(key).d ? '' : 'R'); };
 $('v-b').onclick = e => { const b = e.target.closest('button'); if (b && T) put(b.dataset.b + RF.ext(key).d.slice(-1)); };
+$('v-k').onclick = e => { const b = e.target.closest('button'); if (b && T) { RF.setExt(key, { n: b.dataset.n }); build(); } };
 $('v-r').onclick = e => { const b = e.target.closest('button'); if (b && T) put((RF.ext(key).d[0] === 'S' ? 'S' : '') + b.dataset.r); };
 $('v-c').innerHTML = COL.map((c, i) => `<button data-i="${i}" aria-label="${c[0]}" title="${c[0]}" style="background:${c[1]}"></button>`).join('');
 $('v-c').onclick = e => { const b = e.target.closest('button'); if (b && T) { use({ n: COL[b.dataset.i][0], h: COL[b.dataset.i][1] }); } };
