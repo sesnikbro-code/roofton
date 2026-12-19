@@ -24,7 +24,7 @@ async function pages(o) {
     if (out.length > 1) { text('בקשה להצעת מחיר, המשך', W - M, 110, 30, SOFT); rule(140); y = 142; return; }
     if (logo) { const h = 210, w = h * logo.width / logo.height; g.drawImage(logo, M, 60, w, h); }
     text('בקשה להצעת מחיר', W - M, 150, 60, INK, 500); text('תאריך: ' + String(o.d || '').slice(0, 10), W - M, 205, 30, SOFT);
-    y = 300; for (const [t, v] of [['שם', o.n], ['מיקום', o.p]]) if (v) { text(`${t}: ${v}`, W - M, y + 34, 34, INK, 400, W - 2 * M); y += 50; }
+    y = 300; for (const [t, v] of [['שם', o.n], ['כתובת', o.p]]) if (v) { text(`${t}: ${v}`, W - M, y + 34, 34, INK, 400, W - 2 * M); y += 50; }
     y += 24; rule(y, ACT); y += 2;
   };
   page();
