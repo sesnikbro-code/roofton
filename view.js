@@ -11,11 +11,13 @@ const load = () => loadP ||= (async () => {
 })();
 // מגרעת בתחתית קיימת רק ב־50×50×50 וב־70×70×60
 const STEP = ['sq3-0', 'sq4-0'];
+// שפה עליונה רחבה וגוף שמצטמצם כלפי מטה, רק ב־100×45×35 וב־150×45×35
+const LIP = ['long5-0', 'long6-1'], LH = .052, LO = .07;
 const spec = k => {
   const t = RF.I[k].t, n = w => +(t.match(new RegExp(w + ' (\\d+)')) || [])[1] / 100;
   if (t.includes('קוטר')) return { kind: 'cyl', l: n('קוטר'), w: n('קוטר'), h: n('גובה'), b: 1 };
   if (t.includes('פתח')) return { kind: 'trap', l: n('עליון'), w: n('עליון'), h: n('גובה'), b: n('תחתון') / n('עליון') };
-  return { kind: t.includes('סדרה טרפזית') ? 'trough' : 'box', l: n('אורך'), w: n('רוחב'), h: n('גובה'), b: 1, stone: t.includes('גימור אבן'), step: STEP.includes(k) };
+  return { kind: t.includes('סדרה טרפזית') ? 'trough' : 'box', l: n('אורך'), w: n('רוחב'), h: n('גובה'), b: 1, stone: t.includes('גימור אבן'), step: STEP.includes(k), lip: LIP.includes(k) };
 };
 function speckle() {
   const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#f1f1f1'; g.fillRect(0, 0, 512, 512);
@@ -37,9 +39,9 @@ function setup() {
 }
 // רשת משולשים: טבעות חתך מלמטה למעלה ואז פנימה
 function shell(s) {
-  const cyl = s.kind === 'cyl', N = cyl ? 72 : 4, t = s.l < .45 ? .02 : .025, bl = s.kind === 'trough' ? s.l - .04 : s.l * s.b, bw = s.kind === 'trough' ? s.w - .05 : s.w * s.b;
+  const cyl = s.kind === 'cyl', N = cyl ? 72 : 4, t = s.l < .45 ? .02 : .025, bl = s.lip ? s.l - LO - .07 : s.kind === 'trough' ? s.l - .04 : s.l * s.b, bw = s.lip ? s.w - LO - .05 : s.kind === 'trough' ? s.w - .05 : s.w * s.b;
   const ring = (l, w, y) => Array.from({ length: N }, (_, i) => cyl ? [l / 2 * Math.cos(i / N * 6.28319), y, -l / 2 * Math.sin(i / N * 6.28319)] : [[-l / 2, y, w / 2], [l / 2, y, w / 2], [l / 2, y, -w / 2], [-l / 2, y, -w / 2]][i]);
-  const in1 = .04, R = [...(s.step ? [ring(bl - .03, bw - .03, 0), ring(bl - .03, bw - .03, .018), ring(bl, bw, .018)] : [ring(bl, bw, 0)]), ring(s.l, s.w, s.h), ring(s.l - 2 * t, s.w - 2 * t, s.h), ring(bl - 2 * t, bw - 2 * t, in1)];
+  const in1 = .04, R = [...(s.step ? [ring(bl - .03, bw - .03, 0), ring(bl - .03, bw - .03, .018), ring(bl, bw, .018)] : [ring(bl, bw, 0)]), ...(s.lip ? [ring(s.l - LO, s.w - LO, s.h - LH), ring(s.l, s.w, s.h - LH)] : []), ring(s.l, s.w, s.h), ring(s.l - 2 * t, s.w - 2 * t, s.h), ring(bl - 2 * t, bw - 2 * t, in1)];
   const P = [], U = [], Q = [], inner = R.length - 2, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   let v = 0;
   for (let r = 0; r < R.length - 1; r++) {
@@ -83,7 +85,7 @@ function feet(s, bl, bw) {
 }
 // מחבר ניקוז בתחתית הדופן. ימין ושמאל לפי מי שעומד מול הפאה
 function drain(s, bl, bw, d, black) {
-  const y = .048, q = y / s.h, small = d[0] === 'S' || d[0] === 'W', L = bl + (s.l - bl) * q, W = bw + (s.w - bw) * q, span = small ? W : L, out = (small ? L : W) / 2, x = s.kind === 'cyl' || d.endsWith('M') ? 0 : (d.endsWith('R') ? 1 : -1) * (span / 2 - Math.min(.1, span * .28)), G = new T.Group(), I = new T.Group();
+  const y = .048, q = s.lip ? y / (s.h - LH) : y / s.h, e = s.lip ? LO : 0, small = d[0] === 'S' || d[0] === 'W', L = bl + (s.l - e - bl) * q, W = bw + (s.w - e - bw) * q, span = small ? W : L, out = (small ? L : W) / 2, x = s.kind === 'cyl' || d.endsWith('M') ? 0 : (d.endsWith('R') ? 1 : -1) * (span / 2 - Math.min(.1, span * .28)), G = new T.Group(), I = new T.Group();
   partM.color.copy(lin(black ? '#1d1e20' : '#f3f3f1')); holeM.color.copy(lin(black ? '#050506' : '#8d8e91'));
   const add = (g, z, m = partM) => { const o = new T.Mesh(g, m); o.position.z = z; o.castShadow = m === partM; o.receiveShadow = true; I.add(o); };
   const disc = (r1, r2, h) => new T.CylinderGeometry(r1, r2, h, 48).rotateX(Math.PI / 2);
