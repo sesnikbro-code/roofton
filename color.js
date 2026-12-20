@@ -38,7 +38,7 @@ let after; cp.addEventListener('close', () => { cb = null; after?.(); after = nu
 self.pickColor = (cur, fn, { all = false, done, undo: u, show } = {}) => {
   chosen = undefined; undo = u; shown = show || null; base = show?.h; cp.classList.toggle('full', !!show); $('cv2').hidden = !show;
   if (show) { const im = $('cv2').querySelector('img'); im.src = show.src; im.alt = show.alt; im.style.background = cur?.h || base; $('cv2').querySelector('figcaption').textContent = show.t; }
-  cb = null; start = cur; $('ca').hidden = !all; $('cb').checked = false; list = RAL; $('rq').value = ''; fill(); $('now').innerHTML = cur?.n ? `<i style="background:${esc(cur.h)}"></i>${esc(cur.n.replace(/ \(#.*$/, ''))}` : `<i style="background:${RF.STD.h}"></i>${RF.STD.n}`; base0(); if (!RF.extra(cur)) view(RF.STD.h);
+  cb = null; start = cur; $('ca').hidden = !all; $('cb').checked = false; list = RAL; $('rq').value = ''; fill(); $('now').innerHTML = cur?.n ? `<i style="background:${esc(cur.h)}"></i>${esc(cur.n.replace(/ \(#.*$/, ''))}` : `<i style="background:${RF.STD.h}"></i>${RF.STD.no}`; base0(); if (!RF.extra(cur)) view(RF.STD.h);
   tam(isT(cur), isT(cur) ? cur.n.slice(TM.length) : ''); $('tms').textContent = 'הגוון לא מוצג בתמונה. נכין לפי מה שרשמתם, בתוספת 10%.'; cp.showModal(); find(); cb = c => fn(c, $('cb').checked); after = done;
 };
 $('cb').addEventListener('change', () => { if (at >= 0 && $('cb').checked && $('now').querySelector('i')) cb?.(self.lastColor); });
