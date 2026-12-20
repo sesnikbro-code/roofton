@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>קטלוג רופטון אדניות</title>
+<script>// בטלפון שבו הופעלה מערכת ההצעות, קישור של בקשה נפתח ישר במערכת. ?c מציג את הבקשה כמו שהלקוח רואה
+try{if(/^#b=/.test(location.hash)&&localStorage.getItem('roofton-office')&&!/[?&]c\b/.test(location.search))location.replace('office/'+location.hash)}catch{}</script>
 <meta name="description" content="אדניות וכדים קומפוזיטיים בעבודת יד. בוחרים גודל וצבע ושולחים בקשה להצעת מחיר.">
 <meta property="og:type" content="website"><meta property="og:locale" content="he_IL"><meta property="og:url" content="https://sesnikbro-code.github.io/roofton/"><meta property="og:title" content="רופטון אדניות, קטלוג מוצרים"><meta property="og:description" content="אדניות וכדים קומפוזיטיים בעבודת יד. בוחרים גודל וצבע ושולחים בקשה להצעת מחיר."><meta property="og:image" content="https://sesnikbro-code.github.io/roofton/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/jpeg">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="img/logo-192.png"><link rel="apple-touch-icon" href="img/logo-180.png"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-title" content="רופטון">
@@ -211,8 +213,8 @@ const mark=()=>need().forEach(([i,e,m])=>{$(e).textContent=m;$(i).setAttribute('
 const SITE='https://sesnikbro-code.github.io/roofton/';
 const pack=L=>{const d=new Date(),z=n=>String(n).padStart(2,'0'),o={d:z(d.getDate())+'.'+z(d.getMonth()+1)+'.'+d.getFullYear(),n:val('fn'),p:addr(),t:val('ft').slice(0,200),i:L.map(([k,q,c])=>{const m=c?.n&&/^RAL (\d{4})/.exec(c.n),x=X[k]||{};return[k,q,c?.n?(m?m[1]:[c.n,c.h]):0,x.f??-1,x.d==null?-1:fix(k,x.d),x.d?x.n||'w':0,...(x.d&&x.e?.length?[x.e]:[])]})};
 return o};
-const url=o=>SITE+'#b='+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')+'z';
-const note=L=>{const n=L.reduce((a,x)=>a+x[1],0);return'שלום, אשמח לקבל הצעת מחיר מרופטון אדניות.\n'+[['שם',val('fn')],['כתובת',addr()],['הערות',val('ft')]].map(([t,v])=>v?`\n${t}: ${v}`:'').join('')+`\nסה״כ יחידות: ${n}\n\nהבקשה המלאה ב־PDF:\n${url(pack(L))}`};
+const url=o=>SITE+'b/#b='+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')+'z';
+const note=L=>{const n=L.reduce((a,x)=>a+x[1],0);return'שלום, אשמח לקבל הצעת מחיר מרופטון אדניות.\n'+[['שם',val('fn')],['כתובת',addr()],['הערות',val('ft')]].map(([t,v])=>v?`\n${t}: ${v}`:'').join('')+`\nסה״כ יחידות: ${n}\n\nלפתיחת הבקשה:\n${url(pack(L))}`};
 const list=()=>Object.keys(B).map(k=>[k,B[k],C[k]]);
 const msg=()=>Object.keys(B).length?note(list()):'שלום, אשמח לפרטים על האדניות של רופטון';
 const wa=t=>'https://wa.me/972526440846?text='+encodeURIComponent(t);
