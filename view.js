@@ -99,7 +99,7 @@ function drain(s, bl, bw, d, black) {
 const drop = o => o.traverse(m => { m.geometry?.dispose(); if (m.isSprite) { m.material.map.dispose(); m.material.dispose(); } });
 function build() {
   if (body) { scene.remove(body); drop(body); } body = new T.Group(); 
-  $('v-r').hidden = !LIP.includes(key); const s = spec(key), { g, t, bl, bw } = shell(s); mat.map = s.stone && stoneTex ? stoneTex : (mat.user ||= mat.map); mat.color.set(cur.h); mat.color.convertSRGBToLinear(); mat.needsUpdate = true;
+  $('lipn').hidden = !LIP.includes(key); const s = spec(key), { g, t, bl, bw } = shell(s); mat.map = s.stone && stoneTex ? stoneTex : (mat.user ||= mat.map); mat.color.set(cur.h); mat.color.convertSRGBToLinear(); mat.needsUpdate = true;
   const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = true; body.add(m);
   const x = RF.ext(key), dr = RF.fix(key, x.d); if (x.f) { footM.color.copy(mat.color); body.add(feet(s, bl, bw)); body.position.y = FOOT; }
   rim.constant = -(s.h + (x.f ? FOOT : 0) - .001); // עלים לא יורדים מתחת לשפה, אחרת הם חוצים את הדופן
