@@ -39,7 +39,7 @@ for ci,(cid,col,ph,split,rp) in enumerate(CAT):
     print(cid,len(gs),cnt);assert sum(split)==len(gs),(cid,len(gs))
     toc.append((name,desc,cnt,num,col,cid,ph[0]));i=0;tab=(name,col,40+ci*52)
     for j,n in enumerate(split):
-        top=f'<div class="ch" style="background:{col}"><div><h2>{name}</h2><p>{desc} ניתן להחליף צבע לכל דגם, לפי מניפת RAL.</p></div><b>{ci+1}</b></div>' if j==0 else f'<div class="cs" style="border-color:{col}"><b style="color:{col}">{name}</b><span>המשך</span></div>'
+        top=f'<div class="ch" style="background:{col}"><div><h2>{name}</h2><p>{desc} צבע סטנדרט: אוף־וייט. כל צבע אחר ממניפת RAL בתוספת 10%.</p></div><b>{ci+1}</b></div>' if j==0 else f'<div class="cs" style="border-color:{col}"><b style="color:{col}">{name}</b><span>המשך</span></div>'
         inner=''.join(block(g,col,cid in('round','trap')) for g in gs[i:i+n]);i+=n
         if j==rp:
             inner+=f'<div class="real r{len(ph)}"><h4>מהייצור שלנו</h4><div>{"".join(f"""<img src="{photo(x,760)}">""" for x in ph)}</div></div>'
@@ -53,7 +53,7 @@ page(f'<img class="hero" src="{uri(hero.crop((0,0,1376,768)),92)}"><div class="c
 # תוכן
 rows=''.join(f'<a href="#{c[5]}" class="tr"><img src="{photo(c[6],300)}"><div><h3 style="color:{c[4]}">{c[0]}</h3><p>{c[1]} {c[2]} גדלים.</p></div><b style="background:{c[4]}">{c[3]}</b></a>' for c in toc)
 rows+=''.join(f'<a href="#{i}" class="tr sm"><div><h3>{t}</h3></div><b>{n}</b></a>' for i,t,n in(('opt','רגליות וניקוז',opt),('order','טופס הזמנה',order)))
-facts=[('עבודת יד','חומר קומפוזיטי בקווים נקיים.'),('לשימוש בחוץ','מים, לחות ושמש ישירה.'),('כל גוון','ניתן להחליף צבע לכל אדנית, לפי מניפת RAL, בתוספת תשלום.'),('תוספות','רגליות בגובה 4 ס״מ וחיבור לניקוז.')]
+facts=[('עבודת יד','חומר קומפוזיטי בקווים נקיים.'),('לשימוש בחוץ','מים, לחות ושמש ישירה.'),('כל גוון','צבע סטנדרט: אוף־וייט. כל צבע אחר ממניפת RAL בתוספת 10%.'),('תוספות','רגליות בגובה 4 ס״מ וחיבור לניקוז.')]
 page(f'<div class="pt"><h2>מה בקטלוג</h2></div><div class="toc">{rows}</div><div class="facts">{"".join(f"<div><h4>{a}</h4><p>{b}</p></div>" for a,b in facts)}</div><div class="sp"><h4>יש גם מידות מיוחדות</h4><p>אדנית בקווים ישרים, מלבן או ריבוע, באורך עד 240 ס״מ, לפי הזמנה.</p></div><p class="nt">כל המידות בס״מ. תמונת השער ותמונות הגדלים הן הדמיה. תמונות "מהייצור שלנו" הן של מוצרים אמיתיים.</p>',n=2)
 for b,t,n,a in body_pages:page(b,tab=t,n=n,anchor=a)
 dk='#2f373b'

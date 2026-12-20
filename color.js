@@ -25,7 +25,7 @@ const find = () => { const h = chosen?.h || start?.h || base || '#373f43', n = (
 $('cx').onclick = () => { if (chosen === undefined && list[at]) pick(obj(list[at])); cp.close(); };
 const back = () => { undo?.(); cp.close(); };
 $('cq').onclick = back; cp.addEventListener('cancel', e => { e.preventDefault(); back(); });
-$('cr').onclick = () => { chosen = null; view(base); $('now').textContent = 'הצבע שבתמונה'; cb?.(null); };
+$('cr').onclick = () => { pick({ ...RF.STD }); };
 cp.addEventListener('click', e => { if (e.target === cp) cp.close(); });
 let after; cp.addEventListener('close', () => { cb = null; after?.(); after = null; });
 // cur: הצבע הנוכחי, fn: נקראת בכל שינוי, all: להציג אפשרות לכל הקטלוג

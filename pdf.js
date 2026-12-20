@@ -41,7 +41,7 @@ async function pages(o) {
       face([[X, Y], [X + L, Y], [X + L, Y - HH], [X, Y - HH]], 0); face([[X + L, Y], [X + L + D, Y - E], [X + L + D, Y - E - HH], [X + L, Y - HH]], .22); face([[X, Y - HH], [X + L, Y - HH], [X + L + D, Y - HH - E], [X + D, Y - HH - E]], .45);
     }
     const x = bx - 34, mw = x - M - 170; text(name, x, y + 58, 34, INK, 500, mw); text(size, x, y + 100, 30, INK, 400, mw);
-    if (col) { g.beginPath(); g.arc(x - 15, y + 132, 15, 0, 7); g.fillStyle = col.h; g.fill(); g.strokeStyle = '#2f373b55'; g.lineWidth = 1.5; g.stroke(); text(col.n, x - 42, y + 142, 28, INK, 400, mw - 42); } else text('צבע: עוד לא נבחר', x, y + 142, 28, SOFT);
+    if (col) { g.beginPath(); g.arc(x - 15, y + 132, 15, 0, 7); g.fillStyle = col.h; g.fill(); g.strokeStyle = '#2f373b55'; g.lineWidth = 1.5; g.stroke(); text(col.n + (RF.extra(col) ? ' (תוספת 10%)' : ' (סטנדרט)'), x - 42, y + 142, 28, INK, 400, mw - 42); } else text('צבע: אוף־וייט (סטנדרט)', x, y + 142, 28, SOFT);
     det.forEach((l, i) => text(l, x, y + 184 + i * 40, 28));
     g.textAlign = 'center'; text(q, M + 70, y + 88, 52, ACT, 500); text('יחידות', M + 70, y + 124, 24, SOFT); g.textAlign = 'right';
     y += h; rule(y); y += 2;
@@ -60,7 +60,7 @@ async function pages(o) {
   const plain = () => { c = document.createElement('canvas'); c.width = W; c.height = H; g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.direction = 'rtl'; g.textAlign = 'right'; out.push(c); y = 120; };
   plain(); text(['רשימת פריטים', o.n, o.p, String(o.d || '').slice(0, 10)].filter(Boolean).join(', '), W - M, y, 32, INK, 500, W - 2 * M); y += 70;
   items.forEach(([k, q, cc, f, d, nc, ex], n) => {
-    const col = color(cc), parts = [RF.I[k].t + ' ס״מ', col ? 'צבע ' + col.n : 'צבע עוד לא נבחר'];
+    const col = color(cc), parts = [RF.I[k].t + ' ס״מ', RF.extra(col) ? `צבע ${col.n}, תוספת 10%` : 'צבע אוף־וייט, סטנדרט'];
     if (f === 0 || f === 1) parts.push(f ? 'רגליות 4 ס״מ' : 'בלי רגליות'); if (typeof d === 'string') parts.push(PT.test(d) ? 'ניקוז ' + RF.where(k, d, nc, more(ex)) : 'בלי ניקוז'); parts.push('כמות: ' + q);
     g.font = '400 29px Heebo,Arial,sans-serif'; const lines = ['']; for (const w of parts.join(', ').split(' ')) { const t = (lines[lines.length - 1] + ' ' + w).trim(); if (g.measureText(t).width > W - 2 * M - 60) lines.push(w); else lines[lines.length - 1] = t; }
     if (y + lines.length * 42 > H - 190) plain();
