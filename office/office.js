@@ -78,7 +78,7 @@ function fromText(t) {
 const incl = i => Object.keys(i.x).filter(e => i.xp[e] === 0);
 // צבע הבסיס הוא הגוון הטבעי, ללא RAL. כל צבע אחר מוסיף 10% למחיר האדנית. הצעות שנשלחו לפני הכלל לא משתנות
 const CP = 10, tint = i => !!i.c && !['צבע בסיס', 'אוף־וייט', 'אוף וייט'].includes(i.c.n), on = i => (tint(i) || i.fc) && !i.nc, cp = (q, i) => on(i) && num(i.p) && (q.cp ?? (q.s === 'new' ? CP : 0)) ? Math.round(num(i.p) * (q.cp ?? CP)) / 100 : 0;
-const lines = q => [...q.items.flatMap(i => { const inc = incl(i), p = num(i.p); return [{ i, t: title(i.k), s: [i.k[0] === 'x' && 'ייצור במידה מיוחדת', i.fc ? 'צבע: לפי מניפת טמבור' : i.c ? (tint(i) ? 'צבע: ' + i.c.n : 'צבע: בסיס') : q.src && 'צבע: בסיס', i.x.drain && i.x.drain[1] !== EXT.drain && 'ניקוז: ' + i.x.drain[1], inc.length && 'כולל ' + inc.map(e => EX[e] + (i.x[e][0] > 1 ? ` (${i.x[e][0]})` : '')).join(', ')].filter(Boolean).join('. '), q: i.q, p }, ...(cp(q, i) ? [{ sub: 1, t: `תוספת צבע ${q.cp ?? CP}%`, s: tint(i) ? i.c.n : 'גוון ממניפת טמבור', q: i.q, p: cp(q, i) }] : []), ...Object.keys(i.x).filter(e => num(i.xp[e])).map(e => ({ sub: 1, t: EX[e], s: i.x[e][1], q: i.q * i.x[e][0], p: num(i.xp[e]) }))]; }), ...[['הובלה', q.ship], ['התקנה', q.inst]].filter(x => num(x[1])).map(([t, p]) => ({ t, s: '', q: 1, p: num(p) }))];
+const lines = q => [...q.items.flatMap(i => { const inc = incl(i), p = num(i.p); return [{ i, t: title(i.k), s: [i.k[0] === 'x' && 'ייצור במידה מיוחדת', i.fc ? 'צבע: לפי מניפת טמבור' : i.c ? (tint(i) ? 'צבע: ' + i.c.n : 'צבע: בסיס') : q.src && 'צבע: בסיס', i.x.drain && i.xp.drain === 0 && i.x.drain[1] !== EXT.drain && 'ניקוז: ' + i.x.drain[1], inc.length && 'כולל ' + inc.map(e => EX[e] + (i.x[e][0] > 1 ? ` (${i.x[e][0]})` : '')).join(', ')].filter(Boolean).join('. '), q: i.q, p }, ...(cp(q, i) ? [{ sub: 1, t: `תוספת צבע ${q.cp ?? CP}%`, s: tint(i) ? i.c.n : 'גוון ממניפת טמבור', q: i.q, p: cp(q, i) }] : []), ...Object.keys(i.x).filter(e => num(i.xp[e])).map(e => ({ sub: 1, t: EX[e], s: i.x[e][1], q: i.q * i.x[e][0], p: num(i.xp[e]) }))]; }), ...[['הובלה', q.ship], ['התקנה', q.inst]].filter(x => num(x[1])).map(([t, p]) => ({ t, s: '', q: 1, p: num(p) }))];
 const r2 = n => Math.round(n * 100) / 100, calc = q => { const b = r2(lines(q).reduce((a, l) => a + l.q * l.p, 0)), d = Math.min(b, num(q.disc)), n = r2(b - d), v = r2(n * q.vat / 100); return { b, d, n, v, t: r2(n + v) }; };
 const bad = v => v === undefined || v === '' || (v !== 0 && !num(v)), open = q => q.items.reduce((a, i) => a + bad(i.p) + Object.keys(i.x).filter(e => bad(i.xp[e])).length, 0);
 
@@ -155,8 +155,11 @@ async function pages(q) {
   const page = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); out.push(c); if (out.length > 1) { text(`הצעת מחיר ${q.n}, המשך`, XI, 96, 30, SOFT); y = 120; } }, room = h => { if (y + h > H - 126) { page(); return true; } };
   page(); text(`הצעת מחיר ${q.n}`, XI, 128, 64, INK, 700); text(q.d, XI, 178, 30, SOFT); if (logo) g.drawImage(logo, M, 36, 190, 190); g.fillStyle = ACT; g.fillRect(0, 244, W, 8);
   text('לכבוד', XI, 306, 28, SOFT); text(q.c, XI, 348, 36, INK, 700); text(q.a, XI, 390, 30); if (q.val) lrtl('תוקף ההצעה: ' + q.val, M, 306, 28, INK); y = 420; head();
-  for (const l of lines(q)) {
-    const T = wrap(l.t, 30, TW, l.sub ? 400 : 500), N = l.s ? wrap(l.s, 25, TW) : [], h = Math.max(l.i ? 116 : 0, T.length * 37 + N.length * 31 + 22); if (room(h)) head();
+  // אדנית והתוספות שלה נשארות יחד באותו עמוד, אם יש להן מקום בעמוד אחד
+  const LS = lines(q).map(l => { const T = wrap(l.t, 30, TW, l.sub ? 400 : 500), N = l.s ? wrap(l.s, 25, TW) : []; return { l, T, N, h: Math.max(l.i ? 116 : 0, T.length * 37 + N.length * 31 + 22) }; });
+  for (const [n, { l, T, N, h }] of LS.entries()) {
+    let all = h + 2; if (!l.sub) for (let k = n + 1; LS[k]?.l.sub; k++) all += LS[k].h + 2; if (all > H - 400) all = h;
+    if (room(l.sub ? h : all)) head();
     if (l.i) await pic(g, l.i, XI - 132, y + (h - 98) / 2, 132, 98); let yy = y + (h - T.length * 37 - N.length * 31) / 2 + 28; const mid = y + h / 2 + 10;
     for (const t of T) { text(t, XT, yy, l.sub ? 28 : 30, INK, l.sub ? 400 : 500); yy += 37; } for (const t of N) { text(t, XT, yy - 3, 25, SOFT); yy += 31; }
     left(String(l.q), XQ, mid, 30); if (l.p) { left(fmt(l.p), XP, mid, 30); left(fmt(r2(l.p * l.q)), M, mid, 30, INK, 500); } else lrtl('ללא חיוב', XP - 60, mid, 28, SOFT); y += h; rule(y); y += 2;
@@ -165,7 +168,7 @@ async function pages(q) {
   for (const [t, v] of R) { text(t, M + BW - 20, y + 30, 29); left((v < 0 ? '-' : '') + fmt(Math.abs(v)), M + 20, y + 30, 29); y += 46; }
   g.fillStyle = ACT; g.fillRect(M, y + 4, BW, 76); text('לתשלום', M + BW - 20, y + 54, 36, '#fff', 700); left(fmt(c.t), M + 20, y + 54, 36, '#fff', 700); y += 110;
   if (q.txt.trim()) { const L = wrap(q.txt.trim(), 27, W - 2 * M); room(Math.min(L.length, 20) * 40 + 50); y += 20; text('הערות', XI, y + 20, 28, INK, 500); y += 30; for (const t of L) { if (room(44)) y += 20; text(t, XI, y + 30, 27); y += 40; } }
-  out.forEach((cv, i) => { g = cv.getContext('2d'); rule(H - 112); text([S.name, S.id && `ח.פ ${S.id}`, 'התמונות להמחשה'].filter(Boolean).join(', '), XI, H - 66, 26, SOFT); left(S.phone, M, H - 66, 26, SOFT); if (out.length > 1) { font(26); g.fillStyle = SOFT; g.direction = 'ltr'; g.textAlign = 'center'; g.fillText(`${i + 1} / ${out.length}`, W / 2, H - 66); } });
+  out.forEach((cv, i) => { g = cv.getContext('2d'); rule(H - 112); text([S.name, S.id && `ח.פ ${S.id}`, 'התמונות להמחשה'].filter(Boolean).join(', '), XI, H - 66, 26, SOFT); left(S.phone, M, H - 66, 26, SOFT); if (out.length > 1) { font(26); g.fillStyle = SOFT; g.direction = 'ltr'; g.textAlign = 'center'; g.direction = 'rtl'; g.fillText(`עמוד ${i + 1} מתוך ${out.length}`, W / 2, H - 28); } });
   return out;
 }
 async function toPdf(cs) {
