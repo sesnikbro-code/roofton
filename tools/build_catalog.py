@@ -31,8 +31,8 @@ def block(g,col,big):
         cells+='<div class="cell">'+''.join(f'<div><span>{re.sub(r" [0-9]+$","",q)}</span><b>{q.split()[-1]}</b></div>' for q in d)+'</div>'
     h=g.select_one('h3 span').text;stone='st' in g['class'];im=shot(g)
     if stone:im=im.crop((0,90,im.width,90+300))
-    cols=fr if k>1 else '1fr'
-    return f'<article class="g{" big" if big else ""}"><header style="border-color:{col}"><h3>{h}</h3><span style="color:{col}">{str(k)+" גדלים" if k>1 else "גודל אחד"}</span></header><img src="{uri(im)}"><div class="cells" style="grid-template-columns:{cols};--c:{col}">{cells}</div></article>'
+    cols=fr if k>1 else '1fr';rm=g.select_one('.rim p');rim=f'<div class="rim" style="grid-template-columns:{cols}"><p style="{rm["style"]}">שפה רחבה, שונה מהשאר</p></div>' if rm else ''
+    return f'<article class="g{" big" if big else ""}"><header style="border-color:{col}"><h3>{h}</h3><span style="color:{col}">{str(k)+" גדלים" if k>1 else "גודל אחד"}</span></header>{rim}<img src="{uri(im)}"><div class="cells" style="grid-template-columns:{cols};--c:{col}">{cells}</div></article>'
 total=0;body_pages=[]
 for ci,(cid,col,ph,split,rp) in enumerate(CAT):
     s=doc.select_one('section#'+cid);gs=[g for g in s.select('.g')];name=s.h2.text;desc=s.select_one('h2+p').text;cnt=sum(len(g.select('.c button')) for g in gs);total+=cnt
@@ -80,6 +80,7 @@ css=font+'''
 .facts{margin:9mm 15mm 0;display:grid;grid-template-columns:repeat(4,1fr);gap:5mm}.facts div{border-top:1mm solid #616d2d;padding-top:2.5mm}.facts h4{font-size:12pt;margin-bottom:1mm}.facts p{font-size:10pt}.nt{font-size:9pt;color:#69716f;margin-top:4mm}.pt~.nt{margin:7mm 15mm 0}
 .sp{margin:7mm 15mm 0;background:#616d2d;color:#fff;padding:4.5mm 6mm}.sp h4{font-size:16pt}.sp p{font-size:11.5pt;margin-top:1mm}.sp+.nt{margin:5mm 15mm 0}
 .op h3{font-size:16pt}.op h4{font-size:11.5pt;margin:4mm 0 2mm}.op p{font-size:10.5pt;margin-top:1mm}.two{display:grid;grid-template-columns:1fr 78mm;align-items:center;margin-bottom:6mm}figure{display:block}figure img{display:block;width:100%}figcaption{font-size:9.5pt;font-weight:500;text-align:center;background:#f3f4f0;padding:1.2mm}.f2{display:grid;grid-template-columns:1fr 1fr;gap:4mm}.f2 img{height:56mm;object-fit:cover;object-position:50% 100%}.f4{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm}
+.rim{display:grid}.rim p{justify-self:center;position:relative;margin:0 0 3mm;padding:1mm 3mm;border-radius:2mm;background:#f3d79a;font-size:9.5pt;font-weight:500}.rim p:after{content:'';position:absolute;top:100%;left:50%;margin-left:-2mm;border:2mm solid transparent;border-top-color:#f3d79a;border-bottom:0}
 .fl{display:grid;grid-template-columns:1fr 1fr;gap:0 8mm;margin-bottom:6mm}.fl div{border-bottom:.3mm solid #2f373b;height:11mm;display:flex;align-items:flex-end;font-weight:500;padding-bottom:1mm}.fl.one{grid-template-columns:1fr;margin-top:1mm}table{width:100%;border-collapse:collapse;table-layout:fixed}th{background:#2f373b;color:#fff;font-weight:500;height:9mm;font-size:10pt}td{border:.3mm solid #a9afa8;height:9.6mm}th:nth-child(4){width:18mm}th:last-child{width:17mm}
 .ct{display:flex;align-items:center;gap:8mm;background:#f3f4f0;padding:5mm 7mm;margin-top:2mm}.ct .lg{width:31mm;mix-blend-mode:multiply}.ct>div{flex:1}.ct h3{font-size:13pt}.ct b{font-size:22pt;font-weight:800;line-height:1.2}.ct figure{width:21mm}.ct figcaption{background:none;font-size:8.5pt;white-space:nowrap;padding:1mm 0 0}
 '''
