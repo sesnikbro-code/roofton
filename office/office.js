@@ -201,6 +201,6 @@ async function boot(msg) {
   try { await catalog(); } catch { scr('', '<p class="wr">אין חיבור לאינטרנט. בפעם הראשונה צריך חיבור כדי לטעון את הדגמים.</p>'); return; }
   $('cl').innerHTML = [...COL.map(c => c[0]), ...RAL.map(r => `RAL ${r[0]} ${r[1]}`)].map(t => `<option value="${esc(t)}">`).join(''); take(msg);
 }
-function take(msg) { if (!D) return; const h = location.hash; if (h.startsWith('#b=')) { history.replaceState(null, '', location.pathname); try { const r = fromHash(h); return edit(r.q, r.fresh); } catch { return home('הקישור לא שלם. בקשו מהלקוח לשלוח את הבקשה שוב.'); } } home(msg); }
-$('nv').onclick = e => ({ home: () => home(), list, conf })[e.target.dataset.v]?.(scrollTo(0, 0)); addEventListener('hashchange', () => { if (location.hash.startsWith('#b=')) take(); }); boot();
+function take(msg) { if (!D) return; const h = location.hash; if (h === '#list') { history.replaceState(null, '', location.pathname); return list(); } if (h.startsWith('#b=')) { history.replaceState(null, '', location.pathname); try { const r = fromHash(h); return edit(r.q, r.fresh); } catch { return home('הקישור לא שלם. בקשו מהלקוח לשלוח את הבקשה שוב.'); } } home(msg); }
+$('nv').onclick = e => ({ home: () => home(), list, conf })[e.target.dataset.v]?.(scrollTo(0, 0)); addEventListener('hashchange', () => { if (/^#(b=|list$)/.test(location.hash)) take(); }); boot();
 }
