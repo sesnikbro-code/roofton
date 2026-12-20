@@ -5,7 +5,8 @@
 try{if(/^#b=/.test(location.hash)&&localStorage.getItem('roofton-office')&&!/[?&]c\b/.test(location.search))location.replace('office/'+location.hash)}catch{}</script>
 <meta name="description" content="אדניות וכדים קומפוזיטיים בעבודת יד. בוחרים גודל וצבע ושולחים בקשה להצעת מחיר.">
 <meta property="og:type" content="website"><meta property="og:locale" content="he_IL"><meta property="og:url" content="https://sesnikbro-code.github.io/roofton/"><meta property="og:title" content="רופטון אדניות, קטלוג מוצרים"><meta property="og:description" content="אדניות וכדים קומפוזיטיים בעבודת יד. בוחרים גודל וצבע ושולחים בקשה להצעת מחיר."><meta property="og:image" content="https://sesnikbro-code.github.io/roofton/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/jpeg">
-<link rel="manifest" href="manifest.json"><link rel="icon" href="img/logo-192.png"><link rel="apple-touch-icon" href="img/logo-180.png"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-title" content="רופטון">
+<script>// הצעת ההתקנה של הדפדפן מוצגת רק בטלפון שבו המערכת מופעלת, ולא ללקוחות
+{let own=false;try{own=!!localStorage.getItem('roofton-office')}catch{}if(own){const l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.append(l)}else addEventListener('beforeinstallprompt',e=>e.preventDefault())}</script><link rel="icon" href="img/logo-192.png"><link rel="apple-touch-icon" href="img/logo-180.png"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-title" content="רופטון">
 <meta name="claude:search" content="קטלוג מוצרים של רופטון אדניות. בכל תמונה כמה גדלים זה ליד זה, מסובבים כל גודל בתלת מימד ושולחים בקשה בוואטסאפ. עיצוב לבן ונקי עם הדמיות וצילומים מהייצור.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500&display=swap">
 <style>:root{color-scheme:light;--ink:#2f373b;--soft:#6a7276;--line:#dfe1de;--act:#5f6d24}
@@ -22,7 +23,7 @@ header{text-align:center;padding:12px 0 14px}header img{width:132px;margin:auto}
 .hero{text-align:center;padding:26px 0 34px}.hero h1{font-size:clamp(28px,6vw,42px)}.hero p{color:var(--soft);margin:8px auto 18px;max-width:34em;padding-inline:20px}
 nav{position:sticky;top:0;z-index:2;background:#fff;border-block:1px solid var(--line)}nav div{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none;font-size:15px}nav a{flex:none;padding:14px 0;text-decoration:none}
 </style>
-<span id="ver" style="position:absolute;top:6px;left:14px;font-size:13px;color:var(--soft)">4.5</span>
+<span id="ver" style="position:absolute;top:6px;left:14px;font-size:13px;color:var(--soft)">4.6</span>
 <script>
 // עדכון עצמאי: בכל פתיחה, ובחזרה לאפליקציה אחרי דקה ומעלה, בודקים את מספר הגרסה בשרת וטוענים את החדשה
 (()=>{const now=document.getElementById('ver').textContent.trim(),q=new URLSearchParams(location.search);let away=0,busy=false;
