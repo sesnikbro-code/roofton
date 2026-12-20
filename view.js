@@ -1,7 +1,7 @@
 // תצוגת תלת מימד. הצורה נבנית מהמידות שבשם הפריט, אין צורך בקובצי דגם.
 {
 const $ = i => document.getElementById(i), d3 = $('d3');
-const COL = [['אוף־וייט', '#d3cabb'], ['גרפיט', '#44484d'], ['טורקיז', '#4f8797'], ['כתום', '#c4601c'], ['טרקוטה', '#b8694a'], ['סגול אפור', '#857a80']];
+const COL = [['צבע בסיס', '#c7bfb5'], ['גרפיט', '#44484d'], ['טורקיז', '#4f8797'], ['כתום', '#c4601c'], ['טרקוטה', '#b8694a'], ['סגול אפור', '#857a80']];
 let sp = null, rim, footM, partM, holeM, T, D, scene, cam, ren, ctl, body, mat, soilM, green, stoneTex, loadP, key, group = [], cur = null, sheet = false, plants = true, open = false, spin = true;
 const script = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.append(s); });
 const load = () => loadP ||= (async () => {
@@ -114,7 +114,7 @@ function build() {
   else { body.add(s.kind === 'trap' ? dim([-s.l / 2, s.h, s.w / 2], [s.l / 2, s.h, s.w / 2], [0, 0, k], cm(s.l)) : dim([-s.l / 2, 0, s.w / 2], [s.l / 2, 0, s.w / 2], [0, 0, k], cm(s.l)), dim([-s.l / 2, 0, s.w / 2], [-s.l / 2, s.h, s.w / 2], [-k, 0, 0], cm(s.h))); body.add(s.kind === 'trap' ? dim([-bl / 2, 0, bw / 2], [bl / 2, 0, bw / 2], [0, 0, k], cm(bl)) : dim([s.l / 2, 0, s.w / 2], [s.l / 2, 0, -s.w / 2], [k, 0, 0], cm(s.w))); }
   scene.add(body); ren.shadowMap.needsUpdate = true; ctl.target.y = s.h * .5;
   $('v-t').textContent = RF.I[key].t; $('v-s').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === key)); label(); $('v-s').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
-  $('v-c').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', cur.n === COL[i][0])); $('v-n').textContent = (!cur.n ? 'לא נבחר צבע. ההזמנה תהיה בצבע הסטנדרט, אוף־וייט.' : RF.extra(cur) ? `גוון: ${cur.n}, תוספת 10% למחיר האדנית.` : 'אוף־וייט, צבע סטנדרט בלי תוספת.') + ' במסכים שונים הגוון נראה מעט אחרת.'; $('v-p').setAttribute('aria-pressed', plants);
+  $('v-c').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', cur.n === COL[i][0])); $('v-n').textContent = (!cur.n ? 'לא נבחר צבע. ההזמנה תהיה בצבע הבסיס.' : RF.extra(cur) ? `גוון: ${cur.n}, תוספת 10% למחיר האדנית.` : 'צבע בסיס, ללא RAL ובלי תוספת.') + ' במסכים שונים הגוון נראה מעט אחרת.'; $('v-p').setAttribute('aria-pressed', plants);
   const sh = RF.shape(key); $('v-f').setAttribute('aria-pressed', !!x.f); $('v-d').setAttribute('aria-pressed', !!dr); $('v-e').hidden = !dr; $('v-r').hidden = sh === 'cyl'; $('v-k').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === (x.n || 'w'))); $('v-b').hidden = sh !== 'rect';
   const many = RF.multi(key, x.d, x.e), np = RF.pts(key, x.d, x.e).length; if (many) $('v-b').hidden = $('v-r').hidden = true;
   $('v-g').innerHTML = np > 1 ? `${np} ניקוזים, עריכה<small>נוספים בתוספת תשלום</small>` : many ? 'עריכת ניקוזים' : '+ עוד ניקוזים<small>בתוספת תשלום</small>'; if (mu) panel();

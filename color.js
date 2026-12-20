@@ -8,7 +8,8 @@ const fill = () => { $('wh').innerHTML = list.length ? list.map((r, i) => `<div 
 const mark = i => { $('wh').querySelector('.on')?.classList.remove('on'); at = i; const e = $('o' + i); if (e) { e.classList.add('on'); $('wh').setAttribute('aria-activedescendant', 'o' + i); } };
 const view = h => { if (shown) $('cv2').querySelector('img').style.background = h; };
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), near = h => { const a = rgb(h); let b = 0, m = 1e9; RAL.forEach((r, i) => { const x = rgb(r[3]), d = x.reduce((s, v, j) => s + (v - a[j]) ** 2, 0); if (d < m) { m = d; b = i; } }); return b; };
-const pick = c => { chosen = c; view(c.h); $('now').innerHTML = `<i style="background:${esc(c.h)}"></i>${esc(c.n.replace(/ \(#.*$/, ''))}`; cb?.(c); };
+const base0 = () => $('cr').setAttribute('aria-pressed', !RF.extra(chosen === undefined ? start : chosen));
+const pick = c => { chosen = c; base0(); view(c.h); $('now').innerHTML = `<i style="background:${esc(c.h)}"></i>${esc(c.n.replace(/ \(#.*$/, ''))}`; cb?.(c); };
 const go = (i, smooth) => $('wh').scrollTo({ top: i * ROW, behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'auto' });
 $('wh').addEventListener('scroll', () => { const i = Math.max(0, Math.min(list.length - 1, Math.round($('wh').scrollTop / ROW))); if (i !== at && list.length) { mark(i); if (live) { clearTimeout(timer); timer = setTimeout(() => list[i] && pick(obj(list[i])), 70); } } });
 for (const e of ['pointerdown', 'touchstart', 'wheel']) $('wh').addEventListener(e, () => live = true, { passive: true });
@@ -21,8 +22,8 @@ $('rq').addEventListener('input', () => {
 
 });
 const find = () => { const h = chosen?.h || start?.h || base || '#373f43', n = (chosen || start)?.n || ''; let i = RAL.findIndex(r => n === obj(r).n); if (i < 0 && RAL.length) i = near(h); if (i >= 0) { go(i); mark(i); } };
-// בחירה בלי גלילה מחילה את הגוון שמסומן במרכז הגלגלת
-$('cx').onclick = () => { if (chosen === undefined && list[at]) pick(obj(list[at])); cp.close(); };
+// בחירה בלי לגעת בגוונים משאירה את הצבע הקודם, או את צבע הבסיס
+$('cx').onclick = () => { if (chosen === undefined) pick(start?.n ? start : { ...RF.STD }); cp.close(); };
 const back = () => { undo?.(); cp.close(); };
 $('cq').onclick = back; cp.addEventListener('cancel', e => { e.preventDefault(); back(); });
 $('cr').onclick = () => { pick({ ...RF.STD }); };
@@ -32,7 +33,7 @@ let after; cp.addEventListener('close', () => { cb = null; after?.(); after = nu
 self.pickColor = (cur, fn, { all = false, done, undo: u, show } = {}) => {
   chosen = undefined; undo = u; shown = show || null; base = show?.h; cp.classList.toggle('full', !!show); $('cv2').hidden = !show;
   if (show) { const im = $('cv2').querySelector('img'); im.src = show.src; im.alt = show.alt; im.style.background = cur?.h || base; $('cv2').querySelector('figcaption').textContent = show.t; }
-  cb = null; start = cur; $('ca').hidden = !all; $('cb').checked = false; list = RAL; $('rq').value = ''; fill(); $('now').innerHTML = cur?.n ? `<i style="background:${esc(cur.h)}"></i>${esc(cur.n.replace(/ \(#.*$/, ''))}` : 'גוללים ובוחרים גוון';
+  cb = null; start = cur; $('ca').hidden = !all; $('cb').checked = false; list = RAL; $('rq').value = ''; fill(); $('now').innerHTML = cur?.n ? `<i style="background:${esc(cur.h)}"></i>${esc(cur.n.replace(/ \(#.*$/, ''))}` : `<i style="background:${RF.STD.h}"></i>${RF.STD.n}`; base0(); if (!RF.extra(cur)) view(RF.STD.h);
   cp.showModal(); find(); cb = c => fn(c, $('cb').checked); after = done;
 };
 $('cb').addEventListener('change', () => { if (at >= 0 && $('cb').checked && $('now').querySelector('i')) cb?.(self.lastColor); });
