@@ -7,6 +7,8 @@ const fmt = n => '₪' + n.toLocaleString('en-US', { minimumFractionDigits: n % 
 const today = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${z(d.getDate())}.${z(d.getMonth() + 1)}.${d.getFullYear()}`; };
 const ST = { new: 'בקשה חדשה', sent: 'נשלחה', ok: 'אושרה', no: 'לא אושרה' }, EX = { feet: 'רגליות', drain: 'ניקוז', xdrain: 'ניקוז נוסף', beam: 'קושרת' }, EXT = { feet: '4 ס״מ', drain: 'מיקום לתיאום', xdrain: 'מיקום לתיאום', beam: 'חיזוק פנימי' };
 const COL = [['צבע בסיס', '#c7bfb5'], ['גרפיט', '#44484d'], ['טורקיז', '#4f8797'], ['כתום', '#c4601c'], ['טרקוטה', '#b8694a'], ['סגול אפור', '#857a80']];
+// לשתי המידות עם השפה הרחבה יש תמונה נפרדת וסימון בהצעה
+const RIM = { 'long5-0': '../img/rim5.webp', 'long6-1': '../img/rim6.webp' }, RIMT = 'שפה עליונה רחבה, שונה משאר האדניות';
 let D = null, I = {}, SH = {}, go = () => {};
 try { D = JSON.parse(localStorage.getItem(KEY)); } catch {}
 const fresh = () => ({ v: 1, set: { name: 'רופטון אדניות בע״מ', id: '517356655', phone: '052-6440846', valid: '21 ימי עסקים', terms: 'תנאי תשלום: 50% מקדמה ו־50% ביום האספקה.\nבהזמנה של 2,000 ש״ח ומטה, התשלום ביום האספקה.', vat: 18, next: 1001 }, L: [{ n: 'מחירון 1', p: {} }, { n: 'מחירון 2', p: {} }], q: [], bk: 0 });
@@ -20,6 +22,7 @@ async function catalog() {
     const t = await (await fetch('../index.html')).text(), doc = new DOMParser().parseFromString(t, 'text/html'), grab = n => JSON.parse(t.slice(t.indexOf(`const ${n}={"`) + `const ${n}=`.length).match(/^\{[\s\S]*?\}(?=;\s*\n)/)[0]), DEF = grab('DEF'), sh = {};
     I = Object.fromEntries(Object.entries(grab('I')).map(([k, v]) => [k, v.t]));
     doc.querySelectorAll('.g').forEach(g => { const s = g.querySelector('.shot'), c = g.querySelector('.c'); if (!s || !c) return; const b = [...c.children], fr = (c.getAttribute('style') || '').match(/[\d.]+fr/g)?.map(parseFloat) || [], f = fr.length === b.length ? fr : b.map(() => 1), sum = f.reduce((a, x) => a + x, 0); let at = 0; b.forEach((e, i) => { const w = f[i] / sum; sh[e.dataset.k] = { s: '../' + s.getAttribute('src'), x: 1 - at - w, w, bg: s.dataset.g ? DEF[s.dataset.g] : null }; at += w; }); });
+    for (const k in RIM) if (sh[k]) sh[k] = { s: RIM[k], x: 0, w: 1, bg: '#c7bfb5' };
     SH = sh; localStorage.setItem(CAT, JSON.stringify({ I, SH }));
   } catch (e) { try { ({ I, SH } = JSON.parse(localStorage.getItem(CAT))); } catch { throw e; } }
 }
@@ -157,12 +160,12 @@ async function pages(q) {
   page(); text(`הצעת מחיר ${q.n}`, XI, 128, 64, INK, 700); text(q.d, XI, 178, 30, SOFT); if (logo) g.drawImage(logo, M, 36, 190, 190); g.fillStyle = ACT; g.fillRect(0, 244, W, 8);
   text('לכבוד', XI, 306, 28, SOFT); text(q.c, XI, 348, 36, INK, 700); text(q.a, XI, 390, 30); if (q.val) lrtl('תוקף ההצעה: ' + q.val, M, 306, 28, INK); y = 420; head();
   // אדנית והתוספות שלה נשארות יחד באותו עמוד, אם יש להן מקום בעמוד אחד
-  const LS = lines(q).map(l => { const T = wrap(l.t, 30, TW, l.sub ? 400 : 500), N = l.s ? wrap(l.s, 25, TW) : []; return { l, T, N, h: Math.max(l.i ? 116 : 0, T.length * 37 + N.length * 31 + 22) }; });
+  const LS = lines(q).map(l => { const T = wrap(l.t, 30, TW, l.sub ? 400 : 500), N = [...(l.i && RIM[l.i.k] ? [RIMT] : []), ...(l.s ? wrap(l.s, 25, TW) : [])]; return { l, T, N, h: Math.max(l.i ? 116 : 0, T.length * 37 + N.length * 31 + 22) }; });
   for (const [n, { l, T, N, h }] of LS.entries()) {
     let all = h + 2; if (!l.sub) for (let k = n + 1; LS[k]?.l.sub; k++) all += LS[k].h + 2; if (all > H - 400) all = h;
     if (room(l.sub ? h : all)) head();
     if (l.i) await pic(g, l.i, XI - 132, y + (h - 98) / 2, 132, 98); let yy = y + (h - T.length * 37 - N.length * 31) / 2 + 28; const mid = y + h / 2 + 10;
-    for (const t of T) { text(t, XT, yy, l.sub ? 28 : 30, INK, l.sub ? 400 : 500); yy += 37; } for (const t of N) { text(t, XT, yy - 3, 25, SOFT); yy += 31; }
+    for (const t of T) { text(t, XT, yy, l.sub ? 28 : 30, INK, l.sub ? 400 : 500); yy += 37; } for (const t of N) { if (t === RIMT) { font(23, 500); const w = g.measureText(t).width; g.fillStyle = '#f3d79a'; g.fillRect(XT - w - 16, yy - 27, w + 16, 31); text(t, XT - 8, yy - 4, 23, INK, 500); } else text(t, XT, yy - (l.i && RIM[l.i.k] ? 0 : 3), 25, SOFT); yy += 31; }
     left(String(l.q), XQ, mid, 30); if (l.p) { left(fmt(l.p), XP, mid, 30); left(fmt(r2(l.p * l.q)), M, mid, 30, INK, 500); } else lrtl('ללא חיוב', XP - 60, mid, 28, SOFT); y += h; rule(y); y += 2;
   }
   const c = calc(q), R = [['סה״כ לפני מע״מ', c.b], ...(c.d ? [['הנחה', -c.d], ['אחרי הנחה', c.n]] : []), [`מע״מ ${q.vat}%`, c.v]], BW = 520; room(R.length * 46 + 108); y += 24;

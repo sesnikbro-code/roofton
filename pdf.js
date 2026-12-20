@@ -6,8 +6,11 @@ const img = u => new Promise(ok => { const i = new Image(); i.onload = () => ok(
 const hex = h => /^#[0-9a-f]{6}$/i.test(h) ? h : '#c7bfb5';
 const color = c => { if (!c) return null; if (Array.isArray(c)) return { n: String(c[0]).slice(0, 60), h: hex(c[1]) }; const r = RAL.find(x => x[0] === String(c)); return r ? { n: `RAL ${r[0]} ${r[1]}`, h: r[3] } : { n: 'RAL ' + String(c).slice(0, 8), h: '#c7bfb5' }; };
 const unpack = t => { const s = atob(t.slice(0, -1).replace(/-/g, '+').replace(/_/g, '/')); return JSON.parse(new TextDecoder().decode(Uint8Array.from(s, c => c.charCodeAt(0)))); };
+// לשתי המידות עם השפה הרחבה יש תמונה נפרדת וסימון, כדי שהלקוח לא יפספס
+const RIM = { 'long5-0': 'img/rim5.webp', 'long6-1': 'img/rim6.webp' }, RIMT = 'שפה עליונה רחבה, שונה משאר האדניות';
 // גוזר מתמונת הסדרה רק את הגודל שנבחר, לפי עמודות הכפתורים שמתחתיה
 async function photo(k, col) {
+  if (RIM[k]) { const im = await img(RIM[k]); if (im) return { im, x: 0, w: im.width, bg: col?.h || RF.DEF.x }; }
   const b = document.querySelector(`.c button[data-k="${k}"]`), g = b?.closest('.g'), sh = g?.querySelector('.shot'); if (!sh) return null;
   const im = await img(sh.getAttribute('src')); if (!im) return null;
   const all = [...b.parentNode.children], fr = (b.parentNode.getAttribute('style').match(/[\d.]+fr/g) || []).map(parseFloat), f = fr.length === all.length ? fr : all.map(() => 1), sum = f.reduce((a, x) => a + x, 0), i = all.indexOf(b), before = f.slice(0, i).reduce((a, x) => a + x, 0) / sum, w = f[i] / sum;
@@ -33,7 +36,7 @@ async function pages(o) {
   for (const [k, q, cc, f, d, nc, ex] of items) {
     const col = color(cc), t = RF.I[k].t, p = t.split(', '), name = p.filter(x => !/\d/.test(x)).join(', '), size = p.filter(x => /\d/.test(x)).join(', ') + ' ס״מ', rows = [];
     if (f === 0 || f === 1) rows.push('רגליות: ' + (f ? '4 ס״מ' : 'בלי')); if (typeof d === 'string') rows.push('ניקוז: ' + RF.where(k, PT.test(d) ? d : '', nc, more(ex)));
-    const joined = rows.join('   |   '), space = W - 2 * M - 284, det = !rows.length ? [] : (g.font = '400 28px Heebo,Arial,sans-serif', g.measureText(joined).width <= space) ? [joined] : rows.flatMap(r => wrap(r, 28, space)), h = 218 + Math.max(0, det.length - 1) * 40; if (y + h > H - 190) page();
+    const joined = rows.join('   |   '), space = W - 2 * M - 284, det = !rows.length ? [] : (g.font = '400 28px Heebo,Arial,sans-serif', g.measureText(joined).width <= space) ? [joined] : rows.flatMap(r => wrap(r, 28, space)); if (RIM[k]) det.unshift(RIMT); const h = 218 + Math.max(0, det.length - 1) * 40; if (y + h > H - 190) page();
     const ph = await photo(k, col), bw = 250, bh = 170, bx = W - M - bw, by = y + 24;
     if (ph) { const s = Math.min(bw / ph.w, bh / ph.im.height), w = ph.w * s, hh = ph.im.height * s, dx = bx + (bw - w) / 2, dy = by + (bh - hh) / 2; if (ph.bg) { g.fillStyle = ph.bg; g.fillRect(dx + 1, dy + 1, w - 2, hh - 2); } g.drawImage(ph.im, ph.x, 0, ph.w, ph.im.height, dx, dy, w, hh); }
     else if (k[0] === 'x') { // מידה מיוחדת: שרטוט ביחס הנכון
@@ -42,7 +45,7 @@ async function pages(o) {
     }
     const x = bx - 34, mw = x - M - 170; text(name, x, y + 58, 34, INK, 500, mw); text(size, x, y + 100, 30, INK, 400, mw);
     if (col) { g.beginPath(); g.arc(x - 15, y + 132, 15, 0, 7); g.fillStyle = col.h; g.fill(); g.strokeStyle = '#2f373b55'; g.lineWidth = 1.5; g.stroke(); text(col.n + (RF.extra(col) ? ' (תוספת 10%)' : ' (בלי תוספת)'), x - 42, y + 142, 28, INK, 400, mw - 42); } else text('צבע בסיס, ללא RAL', x, y + 142, 28, SOFT);
-    det.forEach((l, i) => text(l, x, y + 184 + i * 40, 28));
+    det.forEach((l, i) => { if (l === RIMT) { g.font = '500 25px Heebo,Arial,sans-serif'; const w = g.measureText(l).width; g.fillStyle = '#f3d79a'; g.beginPath(); g.roundRect ? g.roundRect(x - w - 24, y + 155, w + 24, 38, 9) : g.rect(x - w - 24, y + 155, w + 24, 38); g.fill(); text(l, x - 12, y + 183, 25, INK, 500); } else text(l, x, y + 184 + i * 40 + (RIM[k] ? 4 : 0), 28); });
     g.textAlign = 'center'; text(q, M + 70, y + 88, 52, ACT, 500); text('יחידות', M + 70, y + 124, 24, SOFT); g.textAlign = 'right';
     y += h; rule(y); y += 2;
   }
@@ -60,7 +63,7 @@ async function pages(o) {
   const plain = () => { c = document.createElement('canvas'); c.width = W; c.height = H; g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.direction = 'rtl'; g.textAlign = 'right'; out.push(c); y = 120; };
   plain(); text(['רשימת פריטים', o.n, o.p, String(o.d || '').slice(0, 10)].filter(Boolean).join(', '), W - M, y, 32, INK, 500, W - 2 * M); y += 70;
   items.forEach(([k, q, cc, f, d, nc, ex], n) => {
-    const col = color(cc), parts = [RF.I[k].t + ' ס״מ', RF.extra(col) ? `צבע ${col.n}, תוספת 10%` : 'צבע בסיס'];
+    const col = color(cc), parts = [RF.I[k].t + ' ס״מ', ...(RIM[k] ? [RIMT] : []), RF.extra(col) ? `צבע ${col.n}, תוספת 10%` : 'צבע בסיס'];
     if (f === 0 || f === 1) parts.push(f ? 'רגליות 4 ס״מ' : 'בלי רגליות'); if (typeof d === 'string') parts.push(PT.test(d) ? 'ניקוז ' + RF.where(k, d, nc, more(ex)) : 'בלי ניקוז'); parts.push('כמות: ' + q);
     g.font = '400 29px Heebo,Arial,sans-serif'; const lines = ['']; for (const w of parts.join(', ').split(' ')) { const t = (lines[lines.length - 1] + ' ' + w).trim(); if (g.measureText(t).width > W - 2 * M - 60) lines.push(w); else lines[lines.length - 1] = t; }
     if (y + lines.length * 42 > H - 190) plain();

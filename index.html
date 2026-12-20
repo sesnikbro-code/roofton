@@ -23,7 +23,7 @@ header{text-align:center;padding:12px 0 14px}header img{width:132px;margin:auto}
 .hero{text-align:center;padding:26px 0 34px}.hero h1{font-size:clamp(28px,6vw,42px)}.hero p{color:var(--soft);margin:8px auto 18px;max-width:34em;padding-inline:20px}
 nav{position:sticky;top:0;z-index:2;background:#fff;border-block:1px solid var(--line)}nav div{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none;font-size:15px}nav a{flex:none;padding:14px 0;text-decoration:none}
 </style>
-<span id="ver" style="position:absolute;top:6px;left:14px;font-size:13px;color:var(--soft)">5.3</span>
+<span id="ver" style="position:absolute;top:6px;left:14px;font-size:13px;color:var(--soft)">5.4</span>
 <script>
 // עדכון עצמאי: בכל פתיחה, ובחזרה לאפליקציה אחרי דקה ומעלה, בודקים את מספר הגרסה בשרת וטוענים את החדשה
 (()=>{const now=document.getElementById('ver').textContent.trim(),q=new URLSearchParams(location.search);let away=0,busy=false;
@@ -280,7 +280,7 @@ for(const i of['fn','fs','fc','ft']){try{$(i).value=localStorage.getItem(KEY+i)|
 paint();
 $('pb').onclick=()=>RF.pdf(pack(list()));
 self.RF={STD,extra,I,SIDE,POS,pts,multi,custom,DEF,where,relink:()=>link(),shape,fix,ext:k=>X[k]||{},setExt:(k,x)=>{X[k]={...X[k],...x};saveX();draw()},has:k=>!!B[k],cur:k=>C[k]||GC[gr(k)]||{n:'',h:DEF[gr(k)]||'#ffffff'},paint:(k,c)=>setG(gr(k),c),snap,add:(k,c)=>openQ(k,c)};
-}</script><script src="press.js?v=1"></script><script src="ral.js?v=1"></script><script src="color.js?v=4"></script><script src="plants.js?v=1"></script><script src="view.js?v=12"></script><script src="pdf.js?v=10"></script><style>
+}</script><script src="press.js?v=1"></script><script src="ral.js?v=1"></script><script src="color.js?v=4"></script><script src="plants.js?v=1"></script><script src="view.js?v=12"></script><script src="pdf.js?v=11"></script><style>
 .rp{display:flex;align-items:center;gap:10px;min-height:56px;margin:12px 20px 0;padding:5px 5px 5px 16px;border:1px solid var(--act);border-radius:12px;background:#fff;color:var(--act);font-weight:500;font-size:15px}.rp img{width:76px;height:46px;object-fit:cover;border-radius:8px}
 #rd{width:min(100%,720px);max-width:none;max-height:none;height:100dvh;margin:auto;padding:0;border:0;background:#fff;color:var(--ink)}#rd[open]{display:flex;flex-direction:column}
 #rd header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 16px}#rd header b{font-weight:500;font-size:18px}#rd button{min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:#fff}
