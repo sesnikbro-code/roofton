@@ -184,6 +184,7 @@ for (const i of ['l', 'w', 'h']) {
 }
 $('zs').onclick = e => { const b = e.target.closest('button'); if (b && Z.q !== (b.dataset.q === '1')) { Z.q = !Z.q; if (Z.q) { Z.rl = Z.l; Z.l = Z.w; } else Z.l = Math.max(Z.rl || 160, Z.l); resize(); } };
 $('spb').onclick = () => show('x');
+RF.size = (l, w, h) => { Object.assign(Z, { l, w, h, q: l === w }); show('x'); };
 $('v-m').onclick = () => { if (!T) return; sheet = true; const c0 = cur, u = RF.snap(); pickColor(cur, c => use(c), { done: () => sheet = false, undo: () => { u(); cur = c0; build(); } }); };
 $('v-p').onclick = () => { plants = !plants; if (T) build(); };
 $('v-a').onclick = () => { if (!sp) return RF.add(key, cur); const k = `x-${Z.l}-${Z.w}-${Z.h}`; RF.custom(k); RF.setExt(k, RF.ext('x')); RF.add(k, cur); };
