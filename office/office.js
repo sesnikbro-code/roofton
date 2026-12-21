@@ -92,7 +92,7 @@ const thumbs = q => m.querySelectorAll('canvas[data-t]').forEach(c => { c.width 
 const totals = q => { const c = calc(q); return `<div><span>סה״כ לפני מע״מ</span>${nis(c.b)}</div>${c.d ? `<div><span>הנחה</span>${nis(-c.d)}</div>` : ''}<div><span>מע״מ ${q.vat}%</span>${nis(c.v)}</div><div class="x"><span>לתשלום</span>${nis(c.t)}</div>`; };
 function start() {
   scr('', `<h1>מערכת הצעות המחיר של רופטון</h1><p>המערכת מיועדת לטלפון של מי שמכין את ההצעות. אחרי ההפעלה, כל לחיצה על קישור של בקשה בוואטסאפ תיכנס ישר לכאן.</p><div class="a"><button class="b p" id="on">הפעלה בטלפון הזה</button></div><p class="so">המחירים, ההצעות ופרטי הלקוחות נשמרים רק בטלפון הזה ולא באינטרנט. יש גיבוי במסך ההגדרות.</p><div class="a"><button class="b" id="rs">שחזור מגיבוי</button></div><p id="ms" class="m" role="status"></p>`);
-  $('on').onclick = () => { D = fresh(); save(); nset({ v: NV, t: { jobs: 1, yes: 1, make: 1, bk: 1, fu: 1, size: 1 } }); navigator.storage?.persist?.(); boot(); }; $('rs').onclick = () => $('bf').click();
+  $('on').onclick = () => { D = fresh(); save(); nset({ v: NV, n: {} }); navigator.storage?.persist?.(); boot(); }; $('rs').onclick = () => $('bf').click();
 }
 const ago = t => { const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? 'היום' : d === 1 ? 'אתמול' : `לפני ${d} ימים`; };
 // הודעה ללקוח: דף ההזמנה וקטלוג ה־PDF בלבד, בלי שום קישור למערכת
@@ -240,7 +240,7 @@ function conf() {
 }
 // מה חדש: מסך מלא פעם אחת בכל טלפון, רק מה שעוד לא ראו בו. נסגר ונרשם רק בלחיצה על ״הבנתי״
 const NEWS = [{ v: 2, t: 'גיבוי, תזכורות ומה לייצר', items: [['קודם כול: גיבוי', 'תיקנו את התזכורת לגיבוי. הכול שמור רק בטלפון הזה, אז עשו גיבוי עכשיו ושלחו את הקובץ לעצמכם בוואטסאפ.'], ['לקוח לא ענה?', 'אחרי 4 ימים יופיע פס למעלה. לוחצים "תזכורת ללקוח", ונפתח וואטסאפ עם הודעה מוכנה.'], ['"מה לייצר"', 'במסך "לביצוע": כל האדניות מכל ההזמנות ברשימה אחת, והדחוף למעלה. רואים גם כמה כסף עוד לגבות.'], ['חיפוש לפי מידה בקטלוג', 'הלקוח כותב אורך, רוחב וגובה, ומקבל את האדנית המתאימה או את הקרובות ביותר.']] }, { v: 1, t: 'הזמנות לביצוע', items: [['לקוח אישר הצעה?', 'לוחצים "הלקוח אישר, להעביר לביצוע" מתחת להצעה, או בתוך ההצעה. היא עוברת למסך החדש.'], ['מסך חדש: "לביצוע"', 'הכפתור נמצא בשורה העליונה. רואים מה להכין בכל הזמנה: מידה, כמות, צבע, רגליות וניקוז.'], ['תאריך אספקה', 'בוחרים תאריך בכל הזמנה. הדחופה ביותר עולה לראש הרשימה.'], ['מקדמה', 'המערכת מחשבת כמה לגבות. מסמנים כשהכסף מגיע, ורואים כמה נשאר ליום האספקה.'], ['סיימתם?', 'לוחצים "ההזמנה הסתיימה", והיא עוברת ללשונית "הסתיימו". טעיתם? יש "ביטול".']] }];
-const NK = KEY + '-new', NV = NEWS[0].v, nget = () => { try { return { v: 0, t: {}, ...JSON.parse(localStorage.getItem(NK)) }; } catch { return { v: 0, t: {} }; } }, nset = o => { try { localStorage.setItem(NK, JSON.stringify({ ...nget(), ...o })); } catch {} };
+const NK = KEY + '-new', NV = NEWS[0].v, nget = () => { try { return { v: 0, n: {}, ...JSON.parse(localStorage.getItem(NK)) }; } catch { return { v: 0, n: {} }; } }, nset = o => { try { localStorage.setItem(NK, JSON.stringify({ ...nget(), ...o })); } catch {} };
 function news() {
   const L = NEWS.filter(n => n.v > nget().v); if (!L.length || $('nw')) return;
   const d = document.createElement('dialog'); d.id = 'nw'; d.setAttribute('aria-labelledby', 'nwt');
@@ -251,11 +251,12 @@ function news() {
 // מה שמופיע במסך מקבל בועה. בתפריט מסמנים רק את הצעד הבא, כדי להוביל מדבר לדבר
 const TRY = { yes: '[data-ok],#yes', fu: '[data-fu]', make: '[data-j=make]', bk: '#bk.gb' }, VIA = { bk: 'conf', jobs: 'jobs', make: 'jobs' };
 function tryme() {
-  document.querySelectorAll('.ty').forEach(b => b.remove()); const o = nget(); if (!D || !o.v) return; const put = e => e.insertAdjacentHTML('beforeend', '<span class="ty">תנסה אותי!</span>'), nav = k => $('nv').querySelector(`[data-v=${k}]`);
-  for (const k in TRY) { const e = !o.t[k] && m.querySelector(TRY[k]); if (e) put(e); }
-  const k = Object.keys(VIA).find(k => !o.t[k] && !(TRY[k] && m.querySelector(TRY[k]))); if (k && nav(VIA[k]).getAttribute('aria-pressed') !== 'true') put(nav(VIA[k]));
+  document.querySelectorAll('.ty').forEach(b => b.remove()); document.querySelectorAll('.hy').forEach(e => e.classList.remove('hy')); const o = nget(); if (!D || !o.v) return;
+  const put = (e, up) => { e.insertAdjacentHTML('beforeend', `<span class="ty ${up ? 'up' : ''}">תנסה אותי! <span aria-hidden="true">${up ? '👆' : e.closest('.wr') ? '👉' : '👇'}</span></span>`); if (!up) (e.closest('.ya,.pls,.a') || e).classList.add('hy'); }, nav = k => $('nv').querySelector(`[data-v=${k}]`);
+  for (const k in TRY) { const e = !o.n[k] && m.querySelector(TRY[k]); if (e) put(e); }
+  const k = Object.keys(VIA).find(k => !o.n[k] && !(TRY[k] && m.querySelector(TRY[k]))); if (k && nav(VIA[k]).getAttribute('aria-pressed') !== 'true') { put(nav(VIA[k]), 1); m.classList.add('hy'); }
 }
-document.addEventListener('click', e => { const o = nget(), h = Object.keys(TRY).filter(k => e.target.closest?.(TRY[k])); if (e.target.closest?.('[data-v=jobs]')) h.push('jobs'); if (h.some(k => !o.t[k])) { nset({ t: { ...o.t, ...Object.fromEntries(h.map(k => [k, 1])) } }); tryme(); } }, true);
+document.addEventListener('click', e => { const o = nget(), h = Object.keys(TRY).filter(k => e.target.closest?.(TRY[k])); if (e.target.closest?.('[data-v=jobs]')) h.push('jobs'); if (h.some(k => !o.n[k])) { nset({ n: { ...o.n, ...Object.fromEntries(h.map(k => [k, 1])) } }); tryme(); } }, true);
 async function boot(msg) {
   if (!D) return start();
   if (!D.t0) { D.bk = 0; D.t0 = Math.min(Date.now(), ...D.q.map(q => { const [a, b, c] = String(q.d).split('.').map(Number); return new Date(c, b - 1, a).getTime(); }).filter(t => t > 17e11)); save(); }
